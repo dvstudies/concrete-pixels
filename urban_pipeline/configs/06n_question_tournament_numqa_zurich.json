@@ -1,0 +1,35 @@
+{
+  "global": {
+    "data_loader": {
+      "class": "urban_pipeline.loaders.PassedItemLoader",
+      "source_csv": "outputs/adversarial_gated_numqa_zurich.csv",
+      "source_column": "item_refined",
+      "status": "passed",
+      "max_refine_attempts": 0,
+      "output_column": "question_item"
+    },
+    "output_csv": "outputs/question_tournament_numqa_zurich.csv",
+    "api_base_url": "http://127.0.0.1:8000/v1",
+    "model": "nvidia/Qwen3.5-122B-A10B-NVFP4",
+    "n_retries": 3
+  },
+  "steps": [
+    {
+      "name": "rank_questions_swiss_tournament",
+      "input_columns": ["question_item"],
+      "template": "{question_item}",
+      "output_column": "question_tournament",
+      "working_column": false,
+      "class": "urban_pipeline.steps.RankQuestionsSwissTournamentStep",
+      "group_size": 4,
+      "n_rounds": 5,
+      "top_k": 8,
+      "thinking_budget": 800,
+      "vllm_batch_size": 16,
+      "temperature": 0.6,
+      "max_tokens": 4000,
+      "enable_thinking": false,
+      "timeout": 900.0
+    }
+  ]
+}

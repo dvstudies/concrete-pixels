@@ -1,0 +1,39 @@
+{
+  "global": {
+    "data_loader": {
+      "class": "urban_pipeline.loaders.QuestionCsvLoader",
+      "source_csv": "outputs/questions_shuffled.csv",
+      "source_column": "question_json_shuffled",
+      "output_column": "question_item"
+    },
+    "output_csv": "evaluation_results/qwen35_35b_lowres.csv",
+    "api_base_url": "http://127.0.0.1:8000/v1",
+    "model": "Qwen/Qwen3.5-35B",
+    "n_retries": 3
+  },
+  "steps": [
+    {
+      "name": "low_resolution_answer_with_logprobs",
+      "input_columns": ["question_item"],
+      "template": "{question_item}",
+      "output_column": "model_answer",
+      "working_column": false,
+      "class": "urban_pipeline.steps.LowResolutionAnswerWithLogprobsStep",
+      "vllm_batch_size": 256,
+      "temperature": 0.0,
+      "max_tokens": 4,
+      "top_logprobs": 20,
+      "lowres_dir": "outputs/lowres_images_x8",
+      "downsample_factor": 8
+    },
+    {
+      "name": "accuracy",
+      "input_columns": ["model_answer"],
+      "template": "{model_answer}",
+      "output_column": "correct",
+      "working_column": false,
+      "class": "urban_pipeline.steps.CorrectnessStep",
+      "aggregation": "mean"
+    }
+  ]
+}

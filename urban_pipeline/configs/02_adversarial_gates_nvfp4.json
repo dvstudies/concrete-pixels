@@ -1,0 +1,69 @@
+{
+  "global": {
+    "data_loader": {
+      "class": "urban_pipeline.loaders.RawMcqaItemLoader",
+      "source_csv": "outputs/raw_accessibility_mcqa_nvfp4_v4_winners.csv",
+      "output_column": "item"
+    },
+    "output_csv": "outputs/adversarial_gates_nvfp4.csv",
+    "api_base_url": "http://127.0.0.1:8000/v1",
+    "model": "nvidia/Qwen3.5-122B-A10B-NVFP4",
+    "n_retries": 3
+  },
+  "steps": [
+    {
+      "name": "gate_blind_reader",
+      "input_columns": ["item"],
+      "template": "{item}",
+      "output_column": "item_g1",
+      "working_column": true,
+      "class": "urban_pipeline.steps.BlindReaderGateStep",
+      "vllm_batch_size": 16,
+      "temperature": 0.0,
+      "max_tokens": 4,
+      "enable_thinking": false,
+      "timeout": 300.0
+    },
+    {
+      "name": "gate_options_only",
+      "input_columns": ["item_g1"],
+      "template": "{item_g1}",
+      "output_column": "item_g2",
+      "working_column": true,
+      "class": "urban_pipeline.steps.OptionsOnlyGateStep",
+      "vllm_batch_size": 16,
+      "temperature": 0.0,
+      "max_tokens": 4,
+      "enable_thinking": false,
+      "timeout": 300.0
+    },
+    {
+      "name": "gate_blurry_reader",
+      "input_columns": ["item_g2"],
+      "template": "{item_g2}",
+      "output_column": "item_g3",
+      "working_column": true,
+      "class": "urban_pipeline.steps.BlurryReaderGateStep",
+      "downsample_factor": 8,
+      "lowres_dir": "outputs/lowres_images",
+      "vllm_batch_size": 16,
+      "temperature": 0.0,
+      "max_tokens": 4,
+      "enable_thinking": false,
+      "timeout": 300.0
+    },
+    {
+      "name": "gate_pattern_matcher",
+      "input_columns": ["item_g3"],
+      "template": "{item_g3}",
+      "output_column": "item_gated",
+      "working_column": false,
+      "class": "urban_pipeline.steps.PatternMatcherGateStep",
+      "vllm_batch_size": 16,
+      "temperature": 0.0,
+      "max_tokens": 200,
+      "enable_thinking": false,
+      "timeout": 600.0
+    }
+  ]
+}

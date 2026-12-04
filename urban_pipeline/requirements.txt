@@ -1,0 +1,6 @@
+-e /home/dvs/nli-llm-pipeline/pipeline_framework_library
+httpx>=0.25
+pandas>=2
+pillow>=10
+pyyaml>=6
+pytest>=8

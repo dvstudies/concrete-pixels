@@ -1,0 +1,35 @@
+{
+  "global": {
+    "data_loader": {
+      "class": "urban_pipeline.loaders.RawMcqaItemLoader",
+      "source_csv": "outputs/raw_accessibility_mcqa_fullhd.csv",
+      "min_certainty": 90,
+      "output_column": "item"
+    },
+    "output_csv": "outputs/adversarial_refined_fullhd.csv",
+    "api_base_url": "http://127.0.0.1:8000/v1",
+    "model": "nvidia/Qwen3.5-122B-A10B-NVFP4",
+    "n_retries": 3
+  },
+  "steps": [
+    {
+      "name": "adversarial_refinement_loop",
+      "input_columns": [
+        "item"
+      ],
+      "template": "{item}",
+      "output_column": "item_refined",
+      "working_column": false,
+      "class": "urban_pipeline.steps.AdversarialRefinementLoopStep",
+      "max_attempts": 5,
+      "thinking_budget": 800,
+      "downsample_factor": 8,
+      "lowres_dir": "outputs/lowres_images",
+      "vllm_batch_size": 64,
+      "temperature": 0.6,
+      "max_tokens": 1500,
+      "enable_thinking": false,
+      "timeout": 1800.0
+    }
+  ]
+}

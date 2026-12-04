@@ -1,0 +1,15 @@
+[project]
+name = "city-project-framework-based"
+version = "0.1.0"
+description = "Framework-based urban visual cue, question generation, and evaluation pipelines."
+requires-python = ">=3.10"
+dependencies = [
+  "httpx>=0.25",
+  "pandas>=2",
+  "pillow>=10",
+  "pyyaml>=6",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
