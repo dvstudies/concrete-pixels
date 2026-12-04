@@ -19,6 +19,7 @@ import argparse
 import concurrent.futures
 import hashlib
 import json
+import os
 import re
 import statistics
 import time
@@ -186,7 +187,7 @@ def write(records: dict[int, dict], output: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--endpoint", default="http://127.0.0.1:8000/v1")
+    parser.add_argument("--endpoint", default=os.environ.get("VLLM_ENDPOINT", "http://127.0.0.1:8000/v1"))
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--candidate", type=Path, required=True)

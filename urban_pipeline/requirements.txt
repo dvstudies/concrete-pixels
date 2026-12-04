@@ -1,4 +1,5 @@
--e /home/dvs/nli-llm-pipeline/pipeline_framework_library
+# Install pipeline_framework_library from GitHub (or locally with `pip install -e /path/to/pipeline_framework_library`)
+pipeline-framework-library @ git+https://github.com/AlfaranoAndrea/pipeline_framework_library.git
 httpx>=0.25
 pandas>=2
 pillow>=10

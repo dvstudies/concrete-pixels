@@ -2,12 +2,12 @@ import json
 from pathlib import Path
 
 import pandas as pd
+from PIL import Image
 from pipeline_framework_library import PipelineRunner, load_config
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-IMAGE_DIR = Path("/home/dvs/andrea_alf/Urban_pipeline_clean/Data_small/test_mini")
-TOPICS_YAML = Path("/home/dvs/andrea_alf/Urban_pipeline_clean/streetscape_aspects.yaml")
+TOPICS_YAML = PROJECT_ROOT / "data" / "streetscape_aspects.yaml"
 
 
 def _write_config(path: Path, data: dict) -> None:
@@ -21,6 +21,10 @@ def _run(config_path: Path) -> None:
 def test_fake_three_stage_pipeline(tmp_path, monkeypatch):
     monkeypatch.chdir(PROJECT_ROOT)
 
+    image_dir = tmp_path / "images"
+    image_dir.mkdir()
+    Image.new("RGB", (64, 64), color=(128, 128, 128)).save(image_dir / "sample_001.jpg")
+
     visual_cues_csv = tmp_path / "visual_cues.csv"
     questions_csv = tmp_path / "questions.csv"
     eval_csv = tmp_path / "eval.csv"
@@ -29,7 +33,7 @@ def test_fake_three_stage_pipeline(tmp_path, monkeypatch):
         "global": {
             "data_loader": {
                 "class": "urban_pipeline.loaders.ImageFolderLoader",
-                "source_dir": str(IMAGE_DIR),
+                "source_dir": str(image_dir),
                 "limit": 1,
                 "output_column": "image",
             },

@@ -5,20 +5,40 @@
 # outside its own directory, and every stage is resumable. If this script is
 # killed and re-run, completed ranks are skipped and it picks up where it stopped.
 #
-# Stage order is chosen to minimise model loads: 122B runs first because it is
-# already resident, then the small models, then 35B last - 35B serves both as the
-# final candidate AND as the judge for all four, so it is loaded exactly once.
+# Configuration via environment variables (all optional):
+#   VLLM_BIN                  Path to `vllm` executable (default: vllm on PATH)
+#   PYTHON_BIN                Path to Python interpreter (default: python3 on PATH)
+#   VLLM_PORT                 Local port for vLLM server (default: 8000)
+#   CONCRETEPIXELS_IMAGES_DIR Directory containing Zurich street images
+#   QWEN_122B_MODEL           Model ID or local snapshot path for 122B
+#   QWEN_35B_MODEL            Model ID or local snapshot path for 35B
+#   QWEN_9B_MODEL             Model ID or local snapshot path for 9B
+#   QWEN_08B_MODEL            Model ID or local snapshot path for 0.8B
 
 set -uo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VLLM="/home/rtx6000/andrea_alf/EpistemicGraph/.venv/bin/vllm"
-PY="/home/rtx6000/andrea_alf/EpistemicGraph/.venv/bin/python"
+VLLM="${VLLM_BIN:-$(command -v vllm || true)}"
+PY="${PYTHON_BIN:-$(command -v python3 || command -v python || true)}"
 STATUS="$DIR/STATUS.txt"
-PORT=8000
+PORT="${VLLM_PORT:-8000}"
 API="http://127.0.0.1:$PORT/v1"
+IMAGES_DIR="${CONCRETEPIXELS_IMAGES_DIR:-}"
+
+SERVER_PID=""
+FAILED=0
+FAILED_STAGES=()
 
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$STATUS"; }
+
+if [ -z "$VLLM" ] || [ ! -x "$VLLM" ]; then
+  say "ERROR: vllm executable not found. Activate your venv or set VLLM_BIN."
+  exit 1
+fi
+if [ -z "$PY" ] || [ ! -x "$PY" ]; then
+  say "ERROR: python executable not found. Activate your venv or set PYTHON_BIN."
+  exit 1
+fi
 
 # --- server lifecycle ------------------------------------------------------
 
@@ -26,26 +46,45 @@ serving_model() {
   curl -s -m 5 "$API/models" 2>/dev/null | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4
 }
 
+port_in_use() {
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q . && return 0
+  fi
+  curl -sf -m 2 "$API/models" >/dev/null 2>&1
+}
+
 stop_server() {
-  # Only ever targets the process holding our port. Never a blanket pkill:
-  # this is a shared machine and other people's jobs must not be touched.
-  local pid
-  pid="$(ss -lptnH "sport = :$PORT" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)"
-  if [ -n "${pid:-}" ]; then
-    say "stopping server pid $pid on port $PORT"
-    kill "$pid" 2>/dev/null
+  # Only ever stops the vLLM server launched by THIS script (SERVER_PID).
+  # Never scans or kills foreign processes listening on PORT (shared-machine safety).
+  if [ -n "${SERVER_PID:-}" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
+    say "stopping owned server pid $SERVER_PID on port $PORT"
+    kill "$SERVER_PID" 2>/dev/null || true
     for _ in $(seq 1 120); do
-      kill -0 "$pid" 2>/dev/null || break
+      kill -0 "$SERVER_PID" 2>/dev/null || break
       sleep 2
     done
-    kill -9 "$pid" 2>/dev/null
+    if kill -0 "$SERVER_PID" 2>/dev/null; then
+      say "force-killing owned server pid $SERVER_PID"
+      kill -9 "$SERVER_PID" 2>/dev/null || true
+    fi
+    wait "$SERVER_PID" 2>/dev/null || true
+    SERVER_PID=""
+    sleep 5
+  else
+    SERVER_PID=""
   fi
-  sleep 10
 }
+
+trap stop_server EXIT INT TERM
 
 wait_ready() {
   local want="$1" budget="${2:-2400}" waited=0
   while [ "$waited" -lt "$budget" ]; do
+    if [ -n "${SERVER_PID:-}" ] && ! kill -0 "$SERVER_PID" 2>/dev/null; then
+      say "ERROR: server process $SERVER_PID exited before becoming ready for $want"
+      SERVER_PID=""
+      return 1
+    fi
     if [ "$(serving_model)" = "$want" ]; then
       say "server ready: $want (${waited}s)"
       return 0
@@ -54,13 +93,18 @@ wait_ready() {
     waited=$((waited + 10))
   done
   say "TIMEOUT waiting for $want after ${budget}s"
+  stop_server
   return 1
 }
 
 start_server() {
   local name="$1" path="$2" util="$3" maxlen="$4" extra="${5:-}" log="$6"
   stop_server
-  say "launching $name"
+  if port_in_use; then
+    say "ERROR: port $PORT is already in use by another process; refusing to kill it. Set VLLM_PORT to a free port."
+    return 1
+  fi
+  say "launching $name ($path) on port $PORT"
   # shellcheck disable=SC2086
   VLLM_USE_FLASHINFER_MOE_FP4=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   nohup "$VLLM" serve "$path" \
@@ -69,61 +113,94 @@ start_server() {
     --gpu-memory-utilization "$util" \
     --limit-mm-per-prompt '{"image":1}' --reasoning-parser qwen3 \
     $extra > "$log" 2>&1 &
+  SERVER_PID=$!
   wait_ready "$name" 2400
 }
 
 # --- model table -----------------------------------------------------------
-
-P122="/home/rtx6000/.cache/huggingface/hub/models--nvidia--Qwen3.5-122B-A10B-NVFP4/snapshots/98915d837c4e7c87ac8296d02e89de19b3207e6d"
-P35="/home/rtx6000/.cache/huggingface/hub/models--Qwen--Qwen3.5-35B-A3B-FP8/snapshots/9d1823d2dee688a6b25e77009dc727688c44936e"
-P9="/home/rtx6000/qwen_benchmark_hf/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a"
-P08="/home/rtx6000/qwen_benchmark_hf/hub/models--Qwen--Qwen3.5-0.8B/snapshots/2fc06364715b967f1860aea9cf38778875588b17"
 
 N122="nvidia/Qwen3.5-122B-A10B-NVFP4"
 N35="Qwen/Qwen3.5-35B-A3B-FP8"
 N9="Qwen/Qwen3.5-9B"
 N08="Qwen/Qwen3.5-0.8B"
 
+P122="${QWEN_122B_MODEL:-$N122}"
+P35="${QWEN_35B_MODEL:-$N35}"
+P9="${QWEN_9B_MODEL:-$N9}"
+P08="${QWEN_08B_MODEL:-$N08}"
+
+record_failure() {
+  FAILED=$((FAILED + 1))
+  FAILED_STAGES+=("$1")
+  say "STAGE FAILED: $1"
+}
+
 answers() {  # slug, model-name
   say "ANSWERS START $2"
-  "$PY" "$DIR/pedestrian_answers.py" --model "$2" \
+  local extra_args=()
+  if [ -n "$IMAGES_DIR" ]; then
+    extra_args+=(--images-dir "$IMAGES_DIR")
+  fi
+  "$PY" "$DIR/pedestrian_answers.py" \
+    --endpoint "$API" \
+    --model "$2" \
     --output "$DIR/${1}_answers.jsonl" \
     --manifest "$DIR/${1}_answers_manifest.json" \
+    "${extra_args[@]}" \
     >> "$DIR/${1}_answers.log" 2>&1
   local rc=$?
   say "ANSWERS DONE $2 rc=$rc lines=$(wc -l < "$DIR/${1}_answers.jsonl" 2>/dev/null || echo 0)/77"
+  if [ "$rc" -ne 0 ]; then
+    record_failure "answers:$1"
+  fi
+  return "$rc"
 }
 
 judge() {  # slug, candidate-model-name
   say "EVAL START $2"
   "$PY" "$DIR/pedestrian_evaluate.py" \
+    --endpoint "$API" \
     --candidate "$DIR/${1}_answers.jsonl" --candidate-model "$2" \
     --output "$DIR/${1}_evaluations.jsonl" \
     --manifest "$DIR/${1}_evaluations_manifest.json" \
     >> "$DIR/${1}_evals.log" 2>&1
   local rc=$?
   say "EVAL DONE $2 rc=$rc lines=$(wc -l < "$DIR/${1}_evaluations.jsonl" 2>/dev/null || echo 0)/77"
+  if [ "$rc" -ne 0 ]; then
+    record_failure "judge:$1"
+  fi
+  return "$rc"
 }
 
 # --- run -------------------------------------------------------------------
 
-say "=== pedestrian benchmark run starting (pid $$) ==="
+say "=== pedestrian benchmark run starting (pid $$) on port $PORT ==="
 
 # Stage 1: 122B. Reuse it if it is already resident rather than paying the load twice.
 if [ "$(serving_model)" = "$N122" ]; then
-  say "122B already serving; reusing"
+  say "122B already serving on port $PORT; reusing without taking ownership"
+  answers qwen122b "$N122"
+elif start_server "$N122" "$P122" 0.88 8192 \
+  "--kv-cache-dtype bfloat16 --max-num-seqs 4 --max-num-batched-tokens 4096 --attention-backend FLASH_ATTN" \
+  "$DIR/vllm_122b.log"; then
+  answers qwen122b "$N122"
 else
-  start_server "$N122" "$P122" 0.88 8192 \
-    "--kv-cache-dtype bfloat16 --max-num-seqs 4 --max-num-batched-tokens 4096 --attention-backend FLASH_ATTN" \
-    "$DIR/vllm_122b.log"
+  record_failure "server:qwen122b"
 fi
-answers qwen122b "$N122"
 
 # Stage 2: 0.8B
-start_server "$N08" "$P08" 0.80 16384 "" "$DIR/vllm_08b.log" && answers qwen08b "$N08"
+if start_server "$N08" "$P08" 0.80 16384 "" "$DIR/vllm_08b.log"; then
+  answers qwen08b "$N08"
+else
+  record_failure "server:qwen08b"
+fi
 
 # Stage 3: 9B
-start_server "$N9" "$P9" 0.85 16384 "" "$DIR/vllm_9b.log" && answers qwen9b "$N9"
+if start_server "$N9" "$P9" 0.85 16384 "" "$DIR/vllm_9b.log"; then
+  answers qwen9b "$N9"
+else
+  record_failure "server:qwen9b"
+fi
 
 # Stage 4: 35B answers, then all four judge passes on the same resident server.
 if start_server "$N35" "$P35" 0.90 16384 "" "$DIR/vllm_35b.log"; then
@@ -132,12 +209,20 @@ if start_server "$N35" "$P35" 0.90 16384 "" "$DIR/vllm_35b.log"; then
   judge qwen35b  "$N35"
   judge qwen9b   "$N9"
   judge qwen08b  "$N08"
+else
+  record_failure "server:qwen35b"
 fi
 
-say "=== ALL STAGES COMPLETE ==="
 for slug in qwen08b qwen9b qwen35b qwen122b; do
   say "$slug: answers=$(wc -l < "$DIR/${slug}_answers.jsonl" 2>/dev/null || echo 0)/77 evaluations=$(wc -l < "$DIR/${slug}_evaluations.jsonl" 2>/dev/null || echo 0)/77"
 done
 
 stop_server
-say "=== GPU RELEASED, RUN FINISHED ==="
+
+if [ "$FAILED" -eq 0 ]; then
+  say "=== ALL STAGES COMPLETE ==="
+  exit 0
+else
+  say "=== RUN FINISHED WITH $FAILED FAILURE(S): ${FAILED_STAGES[*]} ==="
+  exit 1
+fi

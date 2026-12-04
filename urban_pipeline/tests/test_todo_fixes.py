@@ -241,5 +241,5 @@ def test_vllm_client_reuses_async_client_and_closes(monkeypatch):
     assert _FakeAsyncClient.instances[0].closed is True
 
 
-async def _fake_image_data_url_async(path: str) -> str:
+async def _fake_image_data_url_async(path: str, max_side: int | None = None) -> str:
     return f"data:image/jpeg;base64,{Path(path).name}"

@@ -13,6 +13,7 @@ import concurrent.futures
 import hashlib
 import json
 import mimetypes
+import os
 import time
 import urllib.request
 from pathlib import Path
@@ -20,8 +21,24 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ITEMS = HERE / "pedestrian_items.json"
-IMAGES = HERE / "images"
+DEFAULT_IMAGES_CANDIDATES = (
+    HERE / "images",
+    HERE.parent / "dataset" / "images_zurich",
+    HERE.parent.parent / "city_project_framework_based" / "data" / "images_zurich",
+)
 EXPECTED = 77
+
+
+def resolve_images_dir(cli_value: Path | None) -> Path:
+    if cli_value is not None:
+        return cli_value.expanduser().resolve()
+    env_value = os.environ.get("CONCRETEPIXELS_IMAGES_DIR")
+    if env_value:
+        return Path(env_value).expanduser().resolve()
+    for candidate in DEFAULT_IMAGES_CANDIDATES:
+        if candidate.is_dir():
+            return candidate
+    return DEFAULT_IMAGES_CANDIDATES[0]
 
 SYSTEM_PROMPT = """You are answering one item in a held-out visual urban-accessibility benchmark.
 Inspect the image and answer only the user's question. Treat the traveller as a pedestrian on foot with no
@@ -65,8 +82,10 @@ def request_json(payload: dict, endpoint: str, timeout: int) -> dict:
         return json.load(response)
 
 
-def run_one(item: dict, endpoint: str, timeout: int, model: str) -> dict:
-    image = IMAGES / item["image"]
+def run_one(
+    item: dict, endpoint: str, timeout: int, model: str, images_dir: Path
+) -> dict:
+    image = images_dir / item["image"]
     if not image.is_file():
         raise FileNotFoundError(image)
     payload = {
@@ -142,13 +161,29 @@ def write(records: dict[int, dict], output: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--endpoint", default="http://127.0.0.1:8000/v1")
+    parser.add_argument(
+        "--endpoint",
+        default=os.environ.get("VLLM_ENDPOINT", "http://127.0.0.1:8000/v1"),
+    )
+    parser.add_argument(
+        "--images-dir",
+        type=Path,
+        default=None,
+        help="Directory containing the Zurich street images (or set CONCRETEPIXELS_IMAGES_DIR).",
+    )
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--model", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     args = parser.parse_args()
+
+    images_dir = resolve_images_dir(args.images_dir)
+    if not images_dir.is_dir():
+        raise FileNotFoundError(
+            f"Images directory not found: {images_dir}. "
+            "Pass --images-dir or set CONCRETEPIXELS_IMAGES_DIR to the Zurich street images folder."
+        )
 
     items = json.loads(ITEMS.read_text())
     if len(items) != EXPECTED:
@@ -159,8 +194,10 @@ def main() -> None:
           flush=True)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futures = {pool.submit(run_one, i, args.endpoint, args.timeout, args.model): i
-                   for i in pending}
+        futures = {
+            pool.submit(run_one, i, args.endpoint, args.timeout, args.model, images_dir): i
+            for i in pending
+        }
         for future in concurrent.futures.as_completed(futures):
             record = future.result()
             records[record["rank"]] = record
