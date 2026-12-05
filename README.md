@@ -12,7 +12,7 @@ Unified codebase for **Concrete Pixels: Grounding Urban Accessibility via Vision
 - `analysis/` — RQ1 attribute-persistence audit (`analyze_rq1_attributes.py`, reads directly from `dataset/All categories - combined.csv`) and SVG figure generator (`generate_rq_figures.py`).
 - `prompts/` — Assessment, question-generation, candidate, judge, and reinspection prompt templates for Blind, Wheelchair, and Pedestrian conditions.
 - `dataset/` — Curated benchmark annotations and scored outputs (`dataset.jsonl`, `All categories - combined.csv`), portable image manifest (`images.txt`), per-image KartaView/Mapillary attribution & checksums (`image_attribution.csv`, `ATTRIBUTION.md`), and image staging/download helper (`fetch_and_stage_images.py`).
-- `LICENSE` — Dual license notice (**MIT** for code, **CC BY-SA 4.0** for benchmark annotations/prompts/manifests; third-party street-view imagery is not redistributed).
+- `LICENSE` — Dual license notice (**MIT** for code, **CC BY-SA 4.0** for benchmark annotations/prompts/manifests; street-view imagery is fetched from KartaView under CC BY-SA 4.0, with four offline 2016 fallback photos archived in `dataset/fallback_images/` under CC BY-SA 4.0).
 
 ## Setup & Tests
 
@@ -91,4 +91,4 @@ Reads directly from `dataset/All categories - combined.csv` and writes `analysis
 
 - **Code:** MIT License (see [`LICENSE`](LICENSE))
 - **Annotations, prompts, and manifests:** CC BY-SA 4.0 (see [`LICENSE`](LICENSE))
-- **Street-view imagery:** Not redistributed; KartaView imagery © **Grab and KartaView contributors** (CC BY-SA 4.0) and Mapillary Figure 10.1 © **`sattler`** (CC BY-SA 4.0). See [`dataset/ATTRIBUTION.md`](dataset/ATTRIBUTION.md).
+- **Street-view imagery:** Fetched on demand from KartaView (plus four offline 2016 KartaView fallback photos archived in `dataset/fallback_images/` under CC BY-SA 4.0); KartaView imagery © **Grab and KartaView contributors** (CC BY-SA 4.0) and Mapillary Figure 10.1 © **`sattler`** (CC BY-SA 4.0). See [`dataset/ATTRIBUTION.md`](dataset/ATTRIBUTION.md).

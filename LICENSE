@@ -41,8 +41,8 @@ These materials are licensed under the Creative Commons Attribution-ShareAlike
 4.0 International License (CC BY-SA 4.0):
 https://creativecommons.org/licenses/by-sa/4.0/
 
-3. Street-View Imagery (Third-Party, Not Redistributed)
--------------------------------------------------------
+3. Street-View Imagery (Third-Party, CC BY-SA 4.0)
+--------------------------------------------------
 Raw street-view photographs are fetched on demand from KartaView by their
 public identifiers in
 `dataset/image_attribution.csv` and remain licensed under CC BY-SA 4.0 by their

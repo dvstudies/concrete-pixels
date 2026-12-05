@@ -2,7 +2,7 @@
   "global": {
     "data_loader": {
       "class": "urban_pipeline.loaders.ImageFolderLoader",
-      "source_dir": "/home/dvs/andrea_alf/Urban_pipeline_clean/Data_small/test_mini",
+      "source_dir": "tests/fixtures/smoke_images",
       "limit": 1,
       "output_column": "image"
     },
@@ -19,7 +19,7 @@
       "output_column": "visual_cues_json",
       "working_column": false,
       "class": "urban_pipeline.steps.SelectVisualCuesStep",
-      "topics_yaml": "/home/dvs/andrea_alf/Urban_pipeline_clean/streetscape_aspects.yaml",
+      "topics_yaml": "data/streetscape_aspects.yaml",
       "max_cues": 5,
       "vllm_batch_size": 256,
       "temperature": 0.0,
