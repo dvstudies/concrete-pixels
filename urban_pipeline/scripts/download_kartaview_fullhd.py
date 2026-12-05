@@ -17,7 +17,7 @@ from pathlib import Path
 
 from PIL import Image
 
-API = "https://api.openstreetcam.org/2.0/photo/"
+API = "https://api.kartaview.org/2.0/photo/"
 
 # urban seeds with known dense KartaView coverage, selectable via --city
 CITY_SEEDS = {

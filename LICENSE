@@ -43,11 +43,16 @@ https://creativecommons.org/licenses/by-sa/4.0/
 
 3. Street-View Imagery (Third-Party, Not Redistributed)
 -------------------------------------------------------
-Raw street-view photographs are NOT redistributed in this repository. They are
-referenced by their public KartaView and Mapillary identifiers in
+Raw street-view photographs are fetched on demand from KartaView by their
+public identifiers in
 `dataset/image_attribution.csv` and remain licensed under CC BY-SA 4.0 by their
 respective contributors:
 - KartaView imagery: Copyright Grab and KartaView contributors (CC BY-SA 4.0).
   See https://kartaview.org/terms and `dataset/ATTRIBUTION.md`.
 - Mapillary imagery (Figure 10.1 Weinbergfussweg): Copyright Mapillary
   contributor `sattler` (image 833803290559708, 20 March 2014, CC BY-SA 4.0).
+
+  Note: Four 2016 KartaView photographs (7050715, 7051510, 7383015, 7383234)
+  whose legacy storage1 origin shard currently returns HTTP 500 are archived
+  in `dataset/fallback_images/` under CC BY-SA 4.0 with full credit to Grab
+  and KartaView contributors.

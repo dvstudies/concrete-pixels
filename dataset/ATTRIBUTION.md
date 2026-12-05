@@ -1,6 +1,6 @@
 # Street-View Imagery Attribution
 
-ConcretePixels does **not** redistribute raw street-view photographs. Every
+ConcretePixels fetches street-view photographs from KartaView by identifier; four 2016 KartaView photos (`7050715`, `7051510`, `7383015`, `7383234`) whose legacy `storage1` origin shard currently returns HTTP 500 are archived in `dataset/fallback_images/` under CC BY-SA 4.0 (Grab and KartaView contributors) so clean checkouts remain 100% reproducible. Every
 photograph used in the benchmark and chapter figures is referenced by its
 public source identifier in [`image_attribution.csv`](image_attribution.csv).
 
@@ -43,5 +43,6 @@ python3 dataset/fetch_and_stage_images.py \
 # Option B: Download the 84 unique KartaView photos directly via the public KartaView API
 python3 dataset/fetch_and_stage_images.py \
   --download \
-  --out-dir benchmark_runner/images
+  --out-dir benchmark_runner/images \
+  --verify-sha256
 ```

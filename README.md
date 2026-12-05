@@ -32,13 +32,14 @@ python3 run_pipeline.py --config configs/smoke_fake.json --force
 
 ## Obtaining & Staging Street-View Images
 
-Raw street-view photographs are not redistributed in this repository; they are referenced by their KartaView and Mapillary identifiers (CC BY-SA 4.0) in [`dataset/image_attribution.csv`](dataset/image_attribution.csv). See [`dataset/ATTRIBUTION.md`](dataset/ATTRIBUTION.md) for full credit to **Grab and KartaView contributors** and **Mapillary contributor `sattler`**.
+Street-view photographs are fetched from KartaView by their public identifiers in [`dataset/image_attribution.csv`](dataset/image_attribution.csv) (four 2016 KartaView photos whose legacy `storage1` origin shard currently returns HTTP 500 are archived in `dataset/fallback_images/` under CC BY-SA 4.0 so `--download --verify-sha256` succeeds for all 100/100 slots). See [`dataset/ATTRIBUTION.md`](dataset/ATTRIBUTION.md) for full credit to **Grab and KartaView contributors** and **Mapillary contributor `sattler`**.
 
 ```bash
 # Option A: Download the 84 unique KartaView photos from the public KartaView API and stage all 100 slots
 python3 dataset/fetch_and_stage_images.py \
   --download \
-  --out-dir benchmark_runner/images
+  --out-dir benchmark_runner/images \
+  --verify-sha256
 
 # Option B: Stage from an existing local folder of KartaView Zurich images
 python3 dataset/fetch_and_stage_images.py \
