@@ -15,14 +15,15 @@ from pathlib import Path
 
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / "Curated Tournament Top 100"
+COMBINED_CSV = HERE.parent / "dataset" / "All categories - combined.csv"
+LEGACY_SOURCE = HERE.parent / "Curated Tournament Top 100"
 CSV_OUT = HERE / "RQ1 Attribute Audit.csv"
 MD_OUT = HERE / "RQ1 Attribute Audit.md"
 
 BODY_FILES = {
-    "W": SOURCE / "Wheelchair" / "Javier review wheelchair - organized.csv",
-    "B": SOURCE / "Blind" / "Javier feedback blind - organized.csv",
-    "P": SOURCE / "Pedestrian" / "Pedestrian benchmark - organized.csv",
+    "W": LEGACY_SOURCE / "Wheelchair" / "Javier review wheelchair - organized.csv",
+    "B": LEGACY_SOURCE / "Blind" / "Javier feedback blind - organized.csv",
+    "P": LEGACY_SOURCE / "Pedestrian" / "Pedestrian benchmark - organized.csv",
 }
 BODY_NAMES = {"W": "wheelchair", "B": "blind", "P": "pedestrian"}
 MODELS = ["1B", "8B", "35B", "120B"]
@@ -111,7 +112,18 @@ def escape_md(value: str) -> str:
     return value.replace("|", "\\|").replace("\n", " ")
 
 
-data = {body: read_rows(path) for body, path in BODY_FILES.items()}
+def load_body_rows() -> dict[str, list[dict[str, str]]]:
+    if COMBINED_CSV.is_file():
+        by_body: dict[str, list[dict[str, str]]] = {"W": [], "B": [], "P": []}
+        for row in read_rows(COMBINED_CSV):
+            prefix = (row.get("ID") or "").split("-", 1)[0].strip().upper()
+            if prefix in by_body:
+                by_body[prefix].append(row)
+        return by_body
+    return {body: read_rows(path) for body, path in BODY_FILES.items()}
+
+
+data = load_body_rows()
 grouped: dict[str, dict[str, list[dict[str, str]]]] = {
     body: defaultdict(list) for body in BODY_FILES
 }

@@ -1,14 +1,18 @@
 # ConcretePixels — Differential Urban Accessibility Benchmark
 
-Unified codebase for the **Urban Accessibility Benchmark** (evaluating the Moravec gap in embodied visual accessibility reasoning across manual wheelchair, blind white-cane, and unimpaired pedestrian conditions over 100 curated Zurich street scenes).
+Unified codebase for **Concrete Pixels: Grounding Urban Accessibility via Vision-Language Models** (evaluating the Moravec gap in embodied visual accessibility reasoning across manual wheelchair, blind white-cane, and unimpaired pedestrian conditions over **84 byte-distinct KartaView Zürich street photographs** spanning **100 tournament-ranked scene slots**).
+
+> **Corpus note (84 unique photos / 100 ranked slots):** The 100 tournament-ranked slots in `dataset/images.txt` correspond to **84 byte-distinct KartaView photographs** (13 photographs were retrieved under more than one district query seed, producing 16 duplicate slots). Every slot's `photo_id`, `sha256`, and `canonical_rank` are recorded in [`dataset/image_attribution.csv`](dataset/image_attribution.csv), matching the 84 unique KartaView photographs reported in Section 5 of the chapter.
 
 ## Directory Layout
 
-- `urban_pipeline/` — Street-level image pipeline, configs, ontology YAMLs (`data/*.yaml`), tests, and scripts (consolidated from `city_project_framework_based`; raw Zurich images remain at `~/andrea_alf/city_project_framework_based/data/images_zurich/`).
+- `urban_pipeline/` — Street-level image pipeline, configs (including portable `configs/smoke_fake.json`), ontology YAMLs (`data/*.yaml`), unit tests, and scripts.
+- `vendor/pipeline_framework_library/` — Vendored runtime-only CSV pipeline framework (`v0.1.0`), installed automatically via `urban_pipeline/requirements.txt` with no private repository access required.
 - `benchmark_runner/` — Candidate answer runner (`pedestrian_answers.py`), GPT-5.6 Sol (High) cross-family judge (`pedestrian_evaluate.py` + `judge_backends.py` supporting both OpenAI Codex CLI subscription and OpenAI API), batch runner (`run_all.sh`), items (`pedestrian_items.json`), and unit tests (`test_judge_backends.py`).
-- `analysis/` — RQ1 attribute audit and figure generation scripts (`analyze_rq1_attributes.py`, `generate_rq_figures.py`).
+- `analysis/` — RQ1 attribute-persistence audit (`analyze_rq1_attributes.py`, reads directly from `dataset/All categories - combined.csv`) and SVG figure generator (`generate_rq_figures.py`).
 - `prompts/` — Assessment, question-generation, candidate, judge, and reinspection prompt templates for Blind, Wheelchair, and Pedestrian conditions.
-- `dataset/` — Curated top-100 benchmark dataset (`dataset.jsonl`, `All categories - combined.csv`, `images.txt`).
+- `dataset/` — Curated benchmark annotations and scored outputs (`dataset.jsonl`, `All categories - combined.csv`), portable image manifest (`images.txt`), per-image KartaView/Mapillary attribution & checksums (`image_attribution.csv`, `ATTRIBUTION.md`), and image staging/download helper (`fetch_and_stage_images.py`).
+- `LICENSE` — Dual license notice (**MIT** for code, **CC BY-SA 4.0** for benchmark annotations/prompts/manifests; third-party street-view imagery is not redistributed).
 
 ## Setup & Tests
 
@@ -19,20 +23,44 @@ pytest tests
 pytest ../benchmark_runner/test_judge_backends.py
 ```
 
-If you have a local checkout of `pipeline_framework_library`, install it in editable mode (`pip install -e /path/to/pipeline_framework_library`) or add its `src/` directory to `PYTHONPATH`.
+Run the offline portable smoke test (uses the bundled fixture in `tests/fixtures/smoke_images/`):
+
+```bash
+cd urban_pipeline
+python3 run_pipeline.py --config configs/smoke_fake.json --force
+```
+
+## Obtaining & Staging Street-View Images
+
+Raw street-view photographs are not redistributed in this repository; they are referenced by their KartaView and Mapillary identifiers (CC BY-SA 4.0) in [`dataset/image_attribution.csv`](dataset/image_attribution.csv). See [`dataset/ATTRIBUTION.md`](dataset/ATTRIBUTION.md) for full credit to **Grab and KartaView contributors** and **Mapillary contributor `sattler`**.
+
+```bash
+# Option A: Download the 84 unique KartaView photos from the public KartaView API and stage all 100 slots
+python3 dataset/fetch_and_stage_images.py \
+  --download \
+  --out-dir benchmark_runner/images
+
+# Option B: Stage from an existing local folder of KartaView Zurich images
+python3 dataset/fetch_and_stage_images.py \
+  --from-dir /path/to/images_zurich \
+  --out-dir benchmark_runner/images \
+  --verify-sha256
+```
+
+`benchmark_runner/pedestrian_answers.py` also resolves both rank-prefixed (`001_kv_...jpg`) and unprefixed (`kv_...jpg`) filenames automatically when pointed at a local Zurich image directory via `--images-dir` or `CONCRETEPIXELS_IMAGES_DIR`.
 
 ## Running the Pedestrian Benchmark & GPT-5.6 Sol Judge
 
 Candidate answers are generated locally via vLLM (four Qwen3.5 scales), and judging is performed cross-family by **GPT-5.6 Sol (`gpt-5.6-sol`, High reasoning)** using either:
 
-1. **OpenAI Codex CLI subscription (default, matches paper Footnote a):**
+1. **OpenAI Codex CLI subscription (default, matches chapter Footnote a):**
    ```bash
    codex login  # once
    JUDGE_BACKEND=codex \
    JUDGE_MODEL=gpt-5.6-sol \
    JUDGE_REASONING_EFFORT=high \
    VLLM_PORT=8010 \
-   CONCRETEPIXELS_IMAGES_DIR=/path/to/images_zurich \
+   CONCRETEPIXELS_IMAGES_DIR=/path/to/images \
    ./benchmark_runner/run_all.sh
    ```
 2. **OpenAI API (or OpenAI-compatible endpoint):**
@@ -43,30 +71,23 @@ Candidate answers are generated locally via vLLM (four Qwen3.5 scales), and judg
    JUDGE_REASONING_EFFORT=high \
    JUDGE_ENDPOINT=https://api.openai.com/v1 \
    VLLM_PORT=8010 \
-   CONCRETEPIXELS_IMAGES_DIR=/path/to/images_zurich \
+   CONCRETEPIXELS_IMAGES_DIR=/path/to/images \
    ./benchmark_runner/run_all.sh
    ```
 
-You can also invoke `pedestrian_evaluate.py` standalone with either backend:
-```bash
-# Codex subscription
-python3 benchmark_runner/pedestrian_evaluate.py \
-  --judge-backend codex --judge-model gpt-5.6-sol --reasoning-effort high \
-  --candidate qwen122b_answers.jsonl --candidate-model nvidia/Qwen3.5-122B-A10B-NVFP4 \
-  --output qwen122b_evaluations.jsonl --manifest qwen122b_evaluations_manifest.json
+`run_all.sh` only terminates vLLM server processes that it launched itself (`SERVER_PID`) and refuses to kill pre-existing processes listening on `VLLM_PORT`.
 
-# OpenAI API
-OPENAI_API_KEY="sk-..." python3 benchmark_runner/pedestrian_evaluate.py \
-  --judge-backend api --judge-model gpt-5.6-sol --reasoning-effort high \
-  --endpoint https://api.openai.com/v1 \
-  --candidate qwen122b_answers.jsonl --candidate-model nvidia/Qwen3.5-122B-A10B-NVFP4 \
-  --output qwen122b_evaluations.jsonl --manifest qwen122b_evaluations_manifest.json
+## Running the RQ1 Analysis & Figures
+
+```bash
+python3 analysis/analyze_rq1_attributes.py
+python3 analysis/generate_rq_figures.py
 ```
 
-### Environment Variables
-- `VLLM_BIN`, `PYTHON_BIN`, `VLLM_PORT` (default `8000`)
-- `CONCRETEPIXELS_IMAGES_DIR` (or `--images-dir` on `pedestrian_answers.py`; falls back to `benchmark_runner/images/`, `dataset/images_zurich/`, or sibling `city_project_framework_based/data/images_zurich/`)
-- `QWEN_122B_MODEL`, `QWEN_35B_MODEL`, `QWEN_9B_MODEL`, `QWEN_08B_MODEL` (default to Hugging Face repo IDs; override with local snapshot paths if offline)
-- `JUDGE_BACKEND` (`codex` or `api`, default `codex`), `JUDGE_MODEL` (default `gpt-5.6-sol`), `JUDGE_REASONING_EFFORT` (default `high`), `JUDGE_ENDPOINT` (default `https://api.openai.com/v1`), `CODEX_BIN` (default `codex`), `OPENAI_API_KEY`
+Reads directly from `dataset/All categories - combined.csv` and writes `analysis/RQ1 Attribute Audit.csv`, `analysis/RQ1 Attribute Audit.md`, and `analysis/rq_figures/*.svg`.
 
-`run_all.sh` only terminates vLLM server processes that it launched itself (`SERVER_PID`) and refuses to kill pre-existing processes listening on `VLLM_PORT`.
+## License & Attribution
+
+- **Code:** MIT License (see [`LICENSE`](LICENSE))
+- **Annotations, prompts, and manifests:** CC BY-SA 4.0 (see [`LICENSE`](LICENSE))
+- **Street-view imagery:** Not redistributed; KartaView imagery © **Grab and KartaView contributors** (CC BY-SA 4.0) and Mapillary Figure 10.1 © **`sattler`** (CC BY-SA 4.0). See [`dataset/ATTRIBUTION.md`](dataset/ATTRIBUTION.md).

@@ -164,3 +164,18 @@ def test_evaluate_one_both_backends(monkeypatch):
         ("codex", "gpt-5.6-sol", "high"),
         ("api", "gpt-5.6-sol", "high"),
     ]
+
+
+def test_pedestrian_answers_resolve_image_path_handles_rank_prefix(tmp_path):
+    import pedestrian_answers
+
+    raw = tmp_path / "kv_1318585701_47.375370_8.546529_zurich-paradeplatz.jpg"
+    raw.write_bytes(b"fakejpeg")
+    resolved = pedestrian_answers.resolve_image_path(
+        tmp_path, "001_kv_1318585701_47.375370_8.546529_zurich-paradeplatz.jpg"
+    )
+    assert resolved == raw
+
+    exact = tmp_path / "001_kv_1318585701_47.375370_8.546529_zurich-paradeplatz.jpg"
+    exact.write_bytes(b"exactjpeg")
+    assert pedestrian_answers.resolve_image_path(tmp_path, exact.name) == exact

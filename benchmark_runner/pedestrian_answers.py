@@ -14,6 +14,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import time
 import urllib.request
 from pathlib import Path
@@ -57,6 +58,21 @@ Do not discuss the benchmark, rubric, reference answer, reviewer feedback, or ho
 Keep internal analysis concise (at most 300 words), then always provide a direct final answer in 1-3 sentences."""
 
 
+def resolve_image_path(images_dir: Path, filename: str) -> Path:
+    """Resolve a benchmark image filename against staged (NNN_kv_...) or raw (kv_...) layouts."""
+    exact = images_dir / filename
+    if exact.is_file():
+        return exact
+    stripped = re.sub(r"^\d+_", "", filename)
+    fallback = images_dir / stripped
+    if fallback.is_file():
+        return fallback
+    raise FileNotFoundError(
+        f"Image {filename!r} not found in {images_dir} (also checked {stripped!r}). "
+        "Stage images via `python3 dataset/fetch_and_stage_images.py` or pass --images-dir."
+    )
+
+
 def data_uri(path: Path) -> str:
     mime = mimetypes.guess_type(path.name)[0] or "image/jpeg"
     return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
@@ -85,9 +101,7 @@ def request_json(payload: dict, endpoint: str, timeout: int) -> dict:
 def run_one(
     item: dict, endpoint: str, timeout: int, model: str, images_dir: Path
 ) -> dict:
-    image = images_dir / item["image"]
-    if not image.is_file():
-        raise FileNotFoundError(image)
+    image = resolve_image_path(images_dir, item["image"])
     payload = {
         "model": model,
         "messages": [

@@ -1,5 +1,5 @@
-# Install pipeline_framework_library from GitHub (or locally with `pip install -e /path/to/pipeline_framework_library`)
-pipeline-framework-library @ git+https://github.com/AlfaranoAndrea/pipeline_framework_library.git
+# Vendored runtime-only CSV pipeline framework (no external auth required)
+-e ../vendor/pipeline_framework_library
 httpx>=0.25
 pandas>=2
 pillow>=10
