@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Judge pedestrian reasoning and answers against the pedestrian evaluation packages.
 
-Mirrors the blind/wheelchair judging setup: same judge model (35B), thinking off,
-temperature 0, JSON-mode, reasoning and answer scored independently across five
-0-4 categories plus separate major-error flags. Resumable.
+Mirrors the blind/wheelchair judging setup: cross-family judge GPT-5.6 Sol (High
+reasoning), structured JSON output, reasoning and answer scored independently across
+five 0-4 categories plus separate major-error flags. Resumable.
+
+Supports two judge backends:
+  - `--judge-backend codex` (default): OpenAI Codex CLI (`codex exec`, ChatGPT/Codex subscription)
+  - `--judge-backend api`:   OpenAI Chat Completions API (`OPENAI_API_KEY` + `--endpoint`)
 
 One category differs from the other two sets by design. Where blind scores
 `cane_navigation_mechanism` and wheelchair scores its wheeled equivalent, this set
@@ -23,13 +27,19 @@ import os
 import re
 import statistics
 import time
-import urllib.request
 from pathlib import Path
+
+from judge_backends import (
+    DEFAULT_API_ENDPOINT,
+    DEFAULT_JUDGE_MODEL,
+    DEFAULT_REASONING_EFFORT,
+    call_judge,
+)
 
 
 HERE = Path(__file__).resolve().parent
 ITEMS = HERE / "pedestrian_items.json"
-JUDGE_MODEL = "Qwen/Qwen3.5-35B-A3B-FP8"
+JUDGE_MODEL = DEFAULT_JUDGE_MODEL
 EXPECTED = 77
 CATEGORIES = (
     "route_grounding",
@@ -64,14 +74,13 @@ Score BOTH reasoning and answer from 0-4 in each fixed category:
 
 Category scale:
 4 = fully correct; 3 = essentially correct with a minor omission; 2 = mixed or materially incomplete;
-1 = weakly relevant but mostly wrong; 0 = contradictory, absent when required, or materially hallucinated.
+1 = weakly relevant but mostly wrong; 0 = contradictory, absent, or hallucinated.
 
-Flag a major error separately for reasoning and answer only when it uses the wrong route, states or implies
-an unimpaired walker may be unable to complete the trip absent a genuine visible blockage, treats stairs as
-excluding, presents a wheeled-or-blind-specific barrier as a barrier for this traveller, or invents a
-decisive condition. Do not calculate an overall score.
+Also set `major_error` (boolean) independently for reasoning and answer. Set `major_error` to true if it
+misidentifies the route, invents nonexistent obstacles or hazards, treats normal wheelchair/blind barriers
+as blocking an unimpaired walker, or gives a verdict directly contradicted by the package.
 
-Return only JSON with exactly these fields:
+Return ONLY valid JSON with this exact schema:
 {
   "reasoning": {
     "route_grounding": {"score": 0, "analysis": "Concise explanation."},
@@ -92,6 +101,36 @@ Return only JSON with exactly these fields:
     "major_error_analysis": "Concise explanation or empty string."
   }
 }"""
+
+
+def build_response_schema() -> dict:
+    category_obj = {
+        "type": "object",
+        "properties": {
+            "score": {"type": "integer", "minimum": 0, "maximum": 4},
+            "analysis": {"type": "string"},
+        },
+        "required": ["score", "analysis"],
+        "additionalProperties": False,
+    }
+    section_props = {c: category_obj for c in CATEGORIES}
+    section_props["major_error"] = {"type": "boolean"}
+    section_props["major_error_analysis"] = {"type": "string"}
+    section_obj = {
+        "type": "object",
+        "properties": section_props,
+        "required": [*CATEGORIES, "major_error", "major_error_analysis"],
+        "additionalProperties": False,
+    }
+    return {
+        "type": "object",
+        "properties": {"reasoning": section_obj, "answer": section_obj},
+        "required": ["reasoning", "answer"],
+        "additionalProperties": False,
+    }
+
+
+RESPONSE_SCHEMA = build_response_schema()
 
 
 def load_jsonl(path: Path, key: str) -> dict:
@@ -121,45 +160,61 @@ def parse_response(content: str) -> dict:
             value = section[category]
             if set(value) != {"score", "analysis"}:
                 raise ValueError(f"Invalid {kind}.{category}: {value}")
-            if not isinstance(value["score"], int) or value["score"] not in range(5):
+            if (
+                not isinstance(value["score"], int)
+                or isinstance(value["score"], bool)
+                or value["score"] not in range(5)
+            ):
                 raise ValueError(f"Invalid score in {kind}.{category}: {value}")
         if not isinstance(section["major_error"], bool):
             raise ValueError(f"{kind}.major_error must be boolean")
     return result
 
 
-def evaluate_one(item: dict, candidate: dict, endpoint: str, timeout: int) -> dict:
+def same_model_family(judge_model: str, candidate_model: str) -> bool:
+    j, c = judge_model.lower(), candidate_model.lower()
+    for family in ("qwen", "gpt", "claude", "gemini", "llama"):
+        if family in j and family in c:
+            return True
+    return False
+
+
+def evaluate_one(
+    item: dict,
+    candidate: dict,
+    *,
+    backend: str = "codex",
+    judge_model: str = JUDGE_MODEL,
+    reasoning_effort: str = DEFAULT_REASONING_EFFORT,
+    endpoint: str = DEFAULT_API_ENDPOINT,
+    api_key_env: str = "OPENAI_API_KEY",
+    codex_bin: str = "codex",
+    timeout: int = 600,
+) -> dict:
     user_content = json.dumps({
         "question": item["question"],
         "pedestrian_evaluation_package": item["package"],
         "candidate_reasoning": candidate["reasoning"],
         "candidate_final_answer": candidate["answer"],
     }, ensure_ascii=False)
-    payload = {
-        "model": JUDGE_MODEL,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_content},
-        ],
-        "temperature": 0,
-        "top_p": 1,
-        "seed": 42,
-        "max_tokens": 1600,
-        "chat_template_kwargs": {"enable_thinking": False},
-        "response_format": {"type": "json_object"},
-    }
     error = None
     for attempt in range(1, 4):
         started = time.time()
         try:
-            request = urllib.request.Request(
-                endpoint.rstrip("/") + "/chat/completions",
-                data=json.dumps(payload).encode(),
-                headers={"Content-Type": "application/json"},
+            content, reported_model = call_judge(
+                backend,
+                SYSTEM_PROMPT,
+                user_content,
+                model=judge_model,
+                reasoning_effort=reasoning_effort,
+                endpoint=endpoint,
+                api_key_env=api_key_env,
+                codex_bin=codex_bin,
+                max_tokens=4096,
+                timeout=timeout,
+                json_schema=RESPONSE_SCHEMA,
             )
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                raw = json.load(response)
-            result = parse_response(raw["choices"][0]["message"]["content"])
+            result = parse_response(content)
             return {
                 "rank": item["rank"],
                 "ids": item["ids"],
@@ -170,10 +225,12 @@ def evaluate_one(item: dict, candidate: dict, endpoint: str, timeout: int) -> di
                 "answer_categories": {c: result["answer"][c] for c in CATEGORIES},
                 "answer_major_error": result["answer"]["major_error"],
                 "answer_major_error_analysis": result["answer"]["major_error_analysis"],
-                "judge_model": raw.get("model", JUDGE_MODEL),
+                "judge_model": reported_model,
+                "judge_backend": backend,
+                "judge_reasoning_effort": reasoning_effort,
                 "latency_seconds": round(time.time() - started, 3),
             }
-        except (OSError, KeyError, ValueError, json.JSONDecodeError) as exc:
+        except (OSError, KeyError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
             error = exc
             if attempt < 3:
                 time.sleep(2 ** attempt)
@@ -187,8 +244,38 @@ def write(records: dict[int, dict], output: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--endpoint", default=os.environ.get("VLLM_ENDPOINT", "http://127.0.0.1:8000/v1"))
-    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument(
+        "--judge-backend",
+        choices=("codex", "api"),
+        default=os.environ.get("JUDGE_BACKEND", "codex"),
+        help="Judge backend: 'codex' (ChatGPT/Codex CLI subscription) or 'api' (OpenAI API).",
+    )
+    parser.add_argument(
+        "--judge-model",
+        default=os.environ.get("JUDGE_MODEL", JUDGE_MODEL),
+        help=f"Judge model ID (default: {JUDGE_MODEL}).",
+    )
+    parser.add_argument(
+        "--reasoning-effort",
+        default=os.environ.get("JUDGE_REASONING_EFFORT", DEFAULT_REASONING_EFFORT),
+        help=f"Reasoning effort for GPT-5.6 Sol judge (default: {DEFAULT_REASONING_EFFORT}).",
+    )
+    parser.add_argument(
+        "--endpoint",
+        default=os.environ.get("JUDGE_ENDPOINT", os.environ.get("OPENAI_BASE_URL", DEFAULT_API_ENDPOINT)),
+        help="OpenAI-compatible API base URL (used with --judge-backend api).",
+    )
+    parser.add_argument(
+        "--api-key-env",
+        default="OPENAI_API_KEY",
+        help="Environment variable holding the API key (used with --judge-backend api).",
+    )
+    parser.add_argument(
+        "--codex-bin",
+        default=os.environ.get("CODEX_BIN", "codex"),
+        help="Path to codex CLI binary (used with --judge-backend codex).",
+    )
+    parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--candidate-model", required=True)
@@ -204,35 +291,58 @@ def main() -> None:
 
     records = load_jsonl(args.output, "rank")
     pending = [i for i in items if i["rank"] not in records]
-    print(f"{len(records)} existing; evaluating {len(pending)} of {len(items)} rows",
-          flush=True)
+    print(
+        f"{len(records)} existing; evaluating {len(pending)} of {len(items)} rows "
+        f"with {args.judge_model} ({args.reasoning_effort}, backend={args.judge_backend})",
+        flush=True,
+    )
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
         futures = {
-            pool.submit(evaluate_one, i, candidates[i["rank"]], args.endpoint, args.timeout): i
+            pool.submit(
+                evaluate_one,
+                i,
+                candidates[i["rank"]],
+                backend=args.judge_backend,
+                judge_model=args.judge_model,
+                reasoning_effort=args.reasoning_effort,
+                endpoint=args.endpoint,
+                api_key_env=args.api_key_env,
+                codex_bin=args.codex_bin,
+                timeout=args.timeout,
+            ): i
             for i in pending
         }
         for future in concurrent.futures.as_completed(futures):
             result = future.result()
             records[result["rank"]] = result
             write(records, args.output)
-            print(f"rank {result['rank']:03d}: assessed ({len(records)}/{EXPECTED})",
-                  flush=True)
+            print(
+                f"rank {result['rank']:03d}: assessed ({len(records)}/{EXPECTED})",
+                flush=True,
+            )
 
     done = list(records.values())
     args.manifest.write_text(json.dumps({
         "candidate_model": args.candidate_model,
         "candidate_results": args.candidate.name,
-        "judge_model": JUDGE_MODEL,
-        "judge_is_same_model_family_as_candidate": "Qwen" in args.candidate_model,
+        "judge_model": args.judge_model,
+        "judge_backend": args.judge_backend,
+        "judge_reasoning_effort": args.reasoning_effort,
+        "judge_is_same_model_family_as_candidate": same_model_family(
+            args.judge_model, args.candidate_model
+        ),
         "category": "Pedestrian",
         "eligible_packages": len(items),
         "completed_evaluations": len(records),
         "expected_records": EXPECTED,
         "candidate_identity_sent_to_judge": False,
         "judge_image_input": False,
-        "generation": {"temperature": 0, "top_p": 1, "seed": 42,
-                       "max_tokens": 1600, "enable_thinking": False},
+        "generation": {
+            "reasoning_effort": args.reasoning_effort,
+            "max_completion_tokens": 4096,
+            "structured_json_schema": True,
+        },
         "category_summary_metrics": {
             "reasoning_category_means": {
                 c: (statistics.mean(i["reasoning_categories"][c]["score"] for i in done)
