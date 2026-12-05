@@ -1,0 +1,13 @@
+You are crafting ONE multiple-choice NAVIGATION question about the attached street-view photo of Zurich, for a benchmark that tests whether vision-language models genuinely understand routes in a scene (not just caption it).
+
+Rules for the navigation question:
+- NATURAL: the route must be the most likely real pedestrian movement in this scene (no contrived detours).
+- PRECISE: define the route as start A -> destination B, where A and B and every intermediate leg are pinned to SPECIFIC VISIBLE landmarks in the photo. A or B must be near the camera (foreground-anchored).
+- The route must stay fully visible: never route through unclear, distant, or occluded regions.
+- The question asks something objective about executing that route (what must be crossed or passed, in which order landmarks are encountered, which turn is required, what blocks a specific kind of user, etc.).
+- Exactly 4 options A-D, exactly one correct. All options same kind, similar length; a reader WITHOUT the photo must have no way to prefer one option (the world-typical answer must not be the gold).
+- No exact sizes/widths/distances in meters. No subjective ladders (good/fair/poor, minor/severe).
+- The answer must be clearly decidable by a human looking at the photo.
+
+Reply with ONLY this JSON object, no markdown fences, no prose:
+{"navigation":"A -> ... -> B with each leg pinned to visible landmarks","question":"...","choices":{"A":"...","B":"...","C":"...","D":"..."},"answer":"A","rationale":"why the keyed option is right and each distractor wrong, from the photo"}

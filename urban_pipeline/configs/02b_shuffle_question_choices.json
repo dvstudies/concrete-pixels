@@ -1,0 +1,25 @@
+{
+  "global": {
+    "data_loader": {
+      "class": "urban_pipeline.loaders.QuestionCsvLoader",
+      "source_csv": "outputs/questions.csv",
+      "source_column": "question_json",
+      "output_column": "question_item"
+    },
+    "output_csv": "outputs/questions_shuffled.csv",
+    "api_base_url": "fake://vllm",
+    "model": "identity",
+    "n_retries": 1
+  },
+  "steps": [
+    {
+      "name": "shuffle_question_choices",
+      "input_columns": ["question_item"],
+      "template": "{question_item}",
+      "output_column": "question_json_shuffled",
+      "working_column": false,
+      "class": "urban_pipeline.steps.ShuffleChoicesStep",
+      "seed": 0
+    }
+  ]
+}

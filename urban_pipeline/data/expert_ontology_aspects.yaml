@@ -1,0 +1,364 @@
+aspects:
+  - id: pathway_infrastructure
+    category: Pathway Infrastructure
+    domain: Pedestrian Paths & Crossings
+    aspect: Pathway Infrastructure
+    detectable_elements: ["Pedestrian paths", "Crossings"]
+    features:
+      - {name: width, prompt: "Visible width of pedestrian paths or crossings."}
+      - {name: slope, prompt: "Visible slope or grade affecting pedestrian movement."}
+      - {name: condition, prompt: "Visible surface condition of pedestrian paths or crossings."}
+      - {name: tactile_ramps_signals, prompt: "Visible tactile paving, ramps, or pedestrian signals."}
+    rationale: "Ensure continuous, safe, accessible paths."
+    question_targets:
+      - "Assess whether the clear pedestrian route is continuous and usable."
+      - "Assess whether surface damage, slope, steps, or obstructions create a mobility barrier."
+      - "Assess whether crossings include visible curb ramps, tactile cues, or safe transitions."
+    reject_if_only: ["path color", "pavement material without condition", "object presence without effect on movement"]
+  - id: vehicular_infrastructure
+    category: Vehicular Infrastructure
+    domain: Roadways, Lanes, Parking, Rail
+    aspect: Vehicular Infrastructure
+    detectable_elements: ["Roadways", "Lanes", "Parking", "Rail"]
+    features:
+      - {name: width, prompt: "Visible roadway or lane width."}
+      - {name: condition, prompt: "Visible pavement or rail condition."}
+      - {name: occupancy, prompt: "Visible vehicle or parking occupancy."}
+      - {name: segregation, prompt: "Visible separation between modes or lanes."}
+      - {name: height_gaps, prompt: "Visible height changes, gaps, or clearances."}
+    rationale: "Accommodate diverse transport, ensure safety."
+    question_targets:
+      - "Assess whether parked or moving vehicles narrow, block, or encroach on pedestrian movement space."
+      - "Assess whether lane/parking layout creates safe separation between vehicles and pedestrians."
+      - "Assess whether roadway height changes, rail gaps, or curbside gaps affect access."
+    reject_if_only: ["vehicle color", "vehicle model", "counting vehicles without obstruction or occupancy relevance"]
+  - id: public_amenities
+    category: Public Amenities
+    domain: Seating, Shelters, Fountains, Toilets, Waste, Rest Areas
+    aspect: Public Amenities
+    detectable_elements: ["Seating", "Shelters", "Fountains", "Toilets", "Waste facilities", "Rest areas"]
+    features:
+      - {name: dimensions, prompt: "Visible size or dimensions of amenity elements."}
+      - {name: space, prompt: "Visible clear space around amenities."}
+      - {name: features, prompt: "Visible amenity features or fittings."}
+      - {name: condition, prompt: "Visible condition of amenities."}
+      - {name: cleanliness, prompt: "Visible cleanliness around amenities."}
+    rationale: "Provide accessible, hygienic, comfortable facilities."
+    question_targets:
+      - "Assess whether the amenity is usable, reachable, clean, and placed without blocking the route."
+      - "Assess whether seating, bins, shelters, or rest areas provide accessible clear space."
+    reject_if_only: ["amenity material", "amenity color", "identifying an amenity without usability or placement relevance"]
+  - id: safety_signage
+    category: Safety & Signage
+    domain: Traffic/Street Lights, Bollards, Audio Signals, Guard Rails
+    aspect: Safety & Signage
+    detectable_elements: ["Traffic lights", "Street lights", "Bollards", "Audio signals", "Guard rails"]
+    features:
+      - {name: height, prompt: "Visible height or mounting of safety/signage elements."}
+      - {name: illumination, prompt: "Visible lighting or illumination."}
+      - {name: visibility, prompt: "Visible clarity or obstruction of signals/signage."}
+      - {name: spacing, prompt: "Visible spacing of safety elements."}
+      - {name: volume_clarity, prompt: "Visible indicators of signal volume or clarity where inferable."}
+    rationale: "Provide clear signals, lighting, physical protection."
+    question_targets:
+      - "Assess whether signs, markings, lights, bollards, or guard rails are visible and useful for safety."
+      - "Assess whether signage or lighting placement supports wayfinding and hazard awareness."
+      - "Assess whether protective elements separate users from hazards without blocking access."
+    reject_if_only: ["sign color", "sign shape without safety meaning", "light pole presence without visibility or placement relevance"]
+  - id: natural_environment
+    category: Natural Environment
+    domain: Trees, Green Spaces, Water Bodies, Vegetation
+    aspect: Natural Environment
+    detectable_elements: ["Trees", "Green spaces", "Water bodies", "Vegetation"]
+    features:
+      - {name: clearance, prompt: "Visible clearance around vegetation or natural features."}
+      - {name: canopy, prompt: "Visible tree canopy or shade."}
+      - {name: health, prompt: "Visible health or maintenance of vegetation."}
+      - {name: width, prompt: "Visible width of green or planted areas."}
+      - {name: barriers, prompt: "Visible barriers around natural features."}
+    rationale: "Integrate nature safely, provide shade, manage water."
+    question_targets:
+      - "Assess whether vegetation provides shade or comfort without narrowing the accessible route."
+      - "Assess whether vegetation, slopes, roots, or barriers create a clearance or movement obstacle."
+      - "Assess whether green infrastructure visibly manages water without creating a walking hazard."
+    reject_if_only: ["tree species", "vegetation color", "greenery presence without shade, clearance, or barrier relevance"]
+  - id: dynamic_actors
+    category: Dynamic Actors
+    domain: Pedestrians and Vehicles
+    aspect: Dynamic Actors
+    detectable_elements: ["Pedestrians", "Mobility aid users", "Vehicles"]
+    features:
+      - {name: density, prompt: "Visible density of people or vehicles."}
+      - {name: mobility_aid_use, prompt: "Visible use of wheelchairs, walkers, strollers, or other mobility aids."}
+      - {name: speed, prompt: "Visible or inferable movement speed."}
+      - {name: obstruction, prompt: "Visible obstruction caused by actors."}
+      - {name: encroachment, prompt: "Visible encroachment into paths or lanes."}
+    rationale: "Understand user behavior, ensure safe movement."
+    question_targets:
+      - "Assess whether pedestrians, vehicles, or mobility aid users show crowding, obstruction, or encroachment."
+      - "Assess whether visible movement patterns create conflicts for safe accessible travel."
+    reject_if_only: ["person clothing", "vehicle color", "actor presence without density, obstruction, or encroachment relevance"]
+  - id: mobility_support
+    category: Mobility Support
+    domain: Boarding Platforms, Charging Stations, Kiosks
+    aspect: Mobility Support
+    detectable_elements: ["Boarding platforms", "Charging stations", "Kiosks"]
+    features:
+      - {name: height, prompt: "Visible height of platforms, kiosks, or chargers."}
+      - {name: gap, prompt: "Visible gaps at boarding or transfer points."}
+      - {name: cable_length, prompt: "Visible charging cable reach."}
+      - {name: clear_space, prompt: "Visible clear space around mobility support elements."}
+      - {name: screen_interface, prompt: "Visible screens or user interfaces."}
+    rationale: "Facilitate accessible transit, charging, info access."
+  - id: building_interface
+    category: Building Interface
+    domain: Entrances, Frontages, Facades
+    aspect: Building Interface
+    detectable_elements: ["Entrances", "Frontages", "Facades"]
+    features:
+      - {name: step_free_access, prompt: "Visible step-free access to entrances."}
+      - {name: door_width, prompt: "Visible or inferable door width."}
+      - {name: transparency, prompt: "Visible transparency of frontage or windows."}
+      - {name: density, prompt: "Visible density of entrances or frontages."}
+      - {name: condition, prompt: "Visible condition of building interface."}
+    rationale: "Ensure accessible entry, promote vibrant street life."
+    question_targets:
+      - "Assess whether entrances are step-free, reachable, and clear of thresholds or barriers."
+      - "Assess whether doors, gates, ramps, or frontage layout support accessible entry."
+      - "Assess whether facade/frontage condition affects safe or legible access."
+    reject_if_only: ["facade color", "building material", "architectural style without entry/access relevance"]
+  - id: expert_land_use_indicators
+    category: Land Use Indicators
+    domain: Storefronts, Land Use Type
+    aspect: Land Use Indicators
+    detectable_elements: ["Storefronts", "Land use type"]
+    features:
+      - {name: retail_frontage, prompt: "Visible retail frontage."}
+      - {name: vacancy, prompt: "Visible vacancy or disuse."}
+      - {name: dominant_use, prompt: "Visible dominant land use."}
+      - {name: mixed_use_score, prompt: "Visible mixture of uses."}
+    rationale: "Assess commercial vitality, functional diversity."
+  - id: social_infrastructure
+    category: Social Infrastructure
+    domain: Public Art, Playgrounds
+    aspect: Social Infrastructure
+    detectable_elements: ["Public art", "Playgrounds"]
+    features:
+      - {name: tactile_elements, prompt: "Visible tactile or interactive elements."}
+      - {name: multilingual, prompt: "Visible multilingual information."}
+      - {name: sensory_play, prompt: "Visible sensory play features."}
+      - {name: transfers, prompt: "Visible transfer access for play or social infrastructure."}
+    rationale: "Promote cultural engagement, inclusive recreation."
+  - id: technology
+    category: Technology
+    domain: Smart City Sensors
+    aspect: Technology
+    detectable_elements: ["Smart city sensors"]
+    features:
+      - {name: sensor_type, prompt: "Visible type of sensor or device."}
+      - {name: visibility, prompt: "Visible prominence or concealment of sensors."}
+      - {name: placement_height, prompt: "Visible placement height of sensors."}
+    rationale: "Monitor environment, ensure sensor accessibility."
+  - id: temporary_conditions
+    category: Temporary Conditions
+    domain: Event Infrastructure
+    aspect: Temporary Conditions
+    detectable_elements: ["Event infrastructure", "Temporary barriers", "Temporary setups"]
+    features:
+      - {name: duration, prompt: "Visible signs of temporary duration."}
+      - {name: accessibility_provisions, prompt: "Visible accessibility provisions for temporary conditions."}
+      - {name: crowd_density, prompt: "Visible crowding related to temporary conditions."}
+    rationale: "Manage temporary impacts on accessibility."
+  - id: environmental_hazards
+    category: Environmental Hazards
+    domain: Air Quality, Flood Risk
+    aspect: Environmental Hazards
+    detectable_elements: ["Air quality indicators", "Flood risk indicators"]
+    features:
+      - {name: visibility, prompt: "Visible haze, smoke, dust, or reduced visibility."}
+      - {name: haze, prompt: "Visible haze or air-quality proxy."}
+      - {name: drainage_capacity, prompt: "Visible drainage capacity or blockage."}
+      - {name: flood_barriers, prompt: "Visible flood barriers or water management features."}
+    rationale: "Assess and mitigate environmental risks."
+  - id: sensory_environment
+    category: Sensory Environment
+    domain: Visual Complexity, Acoustic Comfort
+    aspect: Sensory Environment
+    detectable_elements: ["Visual complexity", "Acoustic comfort indicators"]
+    features:
+      - {name: facade_variation, prompt: "Visible variation in facades and streetscape elements."}
+      - {name: color_entropy, prompt: "Visible color diversity or clutter."}
+      - {name: quiet_zones, prompt: "Visible features suggesting quieter zones."}
+      - {name: natural_sounds, prompt: "Visible natural features that may contribute to sound comfort."}
+    rationale: "Enhance sensory experience and comfort."
+  - id: community_spaces
+    category: Community Spaces
+    domain: Gardens, Plazas
+    aspect: Community Spaces
+    detectable_elements: ["Gardens", "Plazas"]
+    features:
+      - {name: accessibility_paths, prompt: "Visible accessible paths through community spaces."}
+      - {name: raised_beds, prompt: "Visible raised planting beds."}
+      - {name: seating_density, prompt: "Visible amount and distribution of seating."}
+      - {name: shade, prompt: "Visible shade provision."}
+    rationale: "Foster community interaction, accessible recreation."
+  - id: universal_design
+    category: Universal Design
+    domain: Signage, Alerts, Beach Access, Play Equipment
+    aspect: Universal Design
+    detectable_elements: ["Universal signage", "Alerts", "Beach access", "Play equipment"]
+    features:
+      - {name: height, prompt: "Visible accessible height of universal design elements."}
+      - {name: braille, prompt: "Visible braille or tactile markings."}
+      - {name: contrast, prompt: "Visible contrast of signs or alerts."}
+      - {name: visual_tactile_alerts, prompt: "Visible visual or tactile alerts."}
+      - {name: firm_paths, prompt: "Visible firm and stable access paths."}
+      - {name: adaptive_equipment, prompt: "Visible adaptive equipment."}
+    rationale: "Ensure universal usability and safety."
+  - id: health_infrastructure
+    category: Health Infrastructure
+    domain: Emergency Access, Healthcare Facilities, Wellness
+    aspect: Health Infrastructure
+    detectable_elements: ["Emergency access", "Healthcare facilities", "Wellness infrastructure"]
+    features:
+      - {name: visibility, prompt: "Visible clarity of health or emergency access."}
+      - {name: access_time, prompt: "Visible features affecting emergency access time."}
+      - {name: adaptability, prompt: "Visible adaptable health-related infrastructure."}
+      - {name: clarity, prompt: "Visible clarity of signs or entrances."}
+      - {name: height, prompt: "Visible accessible height of health infrastructure elements."}
+      - {name: multilingual, prompt: "Visible multilingual health or emergency information."}
+    rationale: "Support public health, accessible healthcare."
+  - id: green_infrastructure
+    category: Green Infrastructure
+    domain: Sustainable Drainage, Green Spaces, Water Conservation
+    aspect: Green Infrastructure
+    detectable_elements: ["Sustainable drainage", "Green spaces", "Water conservation"]
+    features:
+      - {name: slope, prompt: "Visible slopes affecting green infrastructure."}
+      - {name: vegetation, prompt: "Visible vegetation in green infrastructure."}
+      - {name: absorption, prompt: "Visible permeable or absorbent surfaces."}
+      - {name: height, prompt: "Visible height of green infrastructure elements."}
+      - {name: width, prompt: "Visible width of green infrastructure elements."}
+      - {name: yield, prompt: "Visible water conservation or productive landscape yield."}
+    rationale: "Promote sustainability, ecological benefits, green spaces."
+  - id: safety_infrastructure
+    category: Safety Infrastructure
+    domain: Structural Safety, Emergency Access, Warning Systems, Security
+    aspect: Safety Infrastructure
+    detectable_elements: ["Structural safety", "Emergency access", "Warning systems", "Security"]
+    features:
+      - {name: gap, prompt: "Visible gaps that affect safety."}
+      - {name: clearance, prompt: "Visible clearance for safe passage."}
+      - {name: visibility, prompt: "Visible sightlines and warning visibility."}
+      - {name: ramp_access, prompt: "Visible ramp access for emergency or safe movement."}
+      - {name: illumination, prompt: "Visible lighting related to safety."}
+      - {name: audibility, prompt: "Visible indicators of audible warnings where inferable."}
+    rationale: "Protect from hazards, ensure emergency accessibility."
+    question_targets:
+      - "Assess whether structural gaps, clearances, ramps, lighting, or warnings reduce hazards."
+      - "Assess whether emergency or safe movement routes are visible and unobstructed."
+    reject_if_only: ["security object presence without hazard/access relevance", "wall material", "general scene description"]
+  - id: cultural_infrastructure
+    category: Cultural Infrastructure
+    domain: Heritage/Library/Theater Access, Sensory Trails, Public Art
+    aspect: Cultural Infrastructure
+    detectable_elements: ["Heritage access", "Library access", "Theater access", "Sensory trails", "Public art"]
+    features:
+      - {name: ramp_integration, prompt: "Visible ramp integration at cultural infrastructure."}
+      - {name: tactile_models, prompt: "Visible tactile models."}
+      - {name: audio_description, prompt: "Visible audio-description infrastructure where inferable."}
+      - {name: automatic_doors, prompt: "Visible automatic doors."}
+      - {name: viewing_angles, prompt: "Visible accessibility of viewing angles."}
+      - {name: braille, prompt: "Visible braille at cultural infrastructure."}
+    rationale: "Ensure inclusive access to cultural experiences."
+  - id: economic_infrastructure
+    category: Economic Infrastructure
+    domain: Financial Access, Retail, Workspaces
+    aspect: Economic Infrastructure
+    detectable_elements: ["Financial access", "Retail", "Workspaces"]
+    features:
+      - {name: reach_height, prompt: "Visible reach height for counters, machines, or interfaces."}
+      - {name: audio_guidance, prompt: "Visible audio guidance indicators where inferable."}
+      - {name: contactless, prompt: "Visible contactless payment or access features."}
+      - {name: counter_height, prompt: "Visible counter height."}
+      - {name: adjustable_desks, prompt: "Visible adjustable desks or work surfaces."}
+    rationale: "Promote financial and economic accessibility."
+  - id: education_infrastructure
+    category: Education Infrastructure
+    domain: School/Campus Crossings/Paths, Learning Spaces, Wayfinding
+    aspect: Education Infrastructure
+    detectable_elements: ["School crossings", "Campus paths", "Learning spaces", "Wayfinding"]
+    features:
+      - {name: signal_timing, prompt: "Visible signals at education-related crossings."}
+      - {name: curb_extensions, prompt: "Visible curb extensions near schools or campuses."}
+      - {name: braille_panels, prompt: "Visible braille panels."}
+      - {name: seating, prompt: "Visible seating in learning or campus spaces."}
+      - {name: shade, prompt: "Visible shade in education spaces."}
+      - {name: slope, prompt: "Visible slope of campus or school paths."}
+      - {name: trail_width, prompt: "Visible path or trail width."}
+    rationale: "Create inclusive and safe learning environments."
+  - id: housing_accessibility
+    category: Housing Accessibility
+    domain: Entry, Interior Design, Overall Design
+    aspect: Housing Accessibility
+    detectable_elements: ["Housing entry", "Interior design indicators", "Overall housing design"]
+    features:
+      - {name: threshold_height, prompt: "Visible threshold height at housing entries."}
+      - {name: landing_depth, prompt: "Visible landing depth at housing entries."}
+      - {name: reinforcement, prompt: "Visible structural reinforcement where inferable."}
+      - {name: clearance, prompt: "Visible clearance at housing entries."}
+      - {name: adjustable_counters, prompt: "Visible adjustable counters where visible."}
+      - {name: visual_clarity, prompt: "Visible clarity of housing layout or access."}
+    rationale: "Design accessible and adaptable residential spaces."
+  - id: digital_inclusion
+    category: Digital Inclusion
+    domain: Internet Access, Device Access, Navigation, Immersive Experiences
+    aspect: Digital Inclusion
+    detectable_elements: ["Internet access", "Device access", "Navigation", "Immersive experiences"]
+    features:
+      - {name: signal_strength, prompt: "Visible indicators of connectivity or signal equipment."}
+      - {name: screen_height, prompt: "Visible screen height."}
+      - {name: software, prompt: "Visible software interfaces where readable."}
+      - {name: app_compatibility, prompt: "Visible app or compatibility indicators where inferable."}
+      - {name: port_types, prompt: "Visible device ports or access points."}
+    rationale: "Ensure equitable access to digital technologies."
+  - id: animal_accommodation
+    category: Animal Accommodation
+    domain: Service Animal Support, Wildlife Habitats, Pet Hygiene
+    aspect: Animal Accommodation
+    detectable_elements: ["Service animal support", "Wildlife habitats", "Pet hygiene"]
+    features:
+      - {name: surface_material, prompt: "Visible surface material for animal accommodation."}
+      - {name: drainage, prompt: "Visible drainage for animal areas."}
+      - {name: width, prompt: "Visible width of animal accommodation paths or areas."}
+      - {name: height, prompt: "Visible height of animal-related features."}
+      - {name: fountain_height, prompt: "Visible fountain height for animals."}
+      - {name: viewing_safety, prompt: "Visible safety of wildlife viewing."}
+      - {name: bag_supply, prompt: "Visible pet waste bag supply."}
+    rationale: "Provide facilities for animals in urban spaces."
+  - id: seasonal_adaptation
+    category: Seasonal Adaptation
+    domain: Winter Safety, Heat Protection, Maintenance, Environmental Alerts
+    aspect: Seasonal Adaptation
+    detectable_elements: ["Winter safety", "Heat protection", "Maintenance", "Environmental alerts"]
+    features:
+      - {name: coverage, prompt: "Visible coverage from weather."}
+      - {name: activation_temperature, prompt: "Visible temperature-triggered systems where inferable."}
+      - {name: uv_blocking, prompt: "Visible UV blocking or shade elements."}
+      - {name: removal_frequency, prompt: "Visible evidence of seasonal removal or maintenance."}
+      - {name: glare_control, prompt: "Visible glare-control measures."}
+    rationale: "Adapt urban spaces for year-round usability."
+  - id: transportation_infrastructure
+    category: Transportation Infrastructure
+    domain: Water Transit, Multimodal Hubs, Shared Mobility, Specialized Transit
+    aspect: Transportation Infrastructure
+    detectable_elements: ["Water transit", "Multimodal hubs", "Shared mobility", "Specialized transit"]
+    features:
+      - {name: slope, prompt: "Visible slopes in transportation access."}
+      - {name: gaps, prompt: "Visible boarding or transfer gaps."}
+      - {name: wayfinding, prompt: "Visible wayfinding for transportation."}
+      - {name: transfer_distances, prompt: "Visible transfer distances or layout."}
+      - {name: seating_density, prompt: "Visible seating density at transport nodes."}
+      - {name: adaptive_bike_percent, prompt: "Visible adaptive shared mobility equipment."}
+      - {name: level_boarding, prompt: "Visible level boarding features."}
+    rationale: "Ensure accessible and integrated public transport."

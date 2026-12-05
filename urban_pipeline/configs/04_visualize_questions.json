@@ -1,0 +1,26 @@
+{
+  "global": {
+    "data_loader": {
+      "class": "urban_pipeline.loaders.QuestionCsvLoader",
+      "source_csv": "outputs/questions_shuffled.csv",
+      "source_column": "question_json_shuffled",
+      "output_column": "question_item"
+    },
+    "output_csv": "outputs/question_review.csv",
+    "api_base_url": "fake://vllm",
+    "model": "identity",
+    "n_retries": 1
+  },
+  "steps": [
+    {
+      "name": "question_html_report",
+      "input_columns": ["question_item"],
+      "template": "{question_item}",
+      "output_column": "question_review_html",
+      "working_column": false,
+      "class": "urban_pipeline.steps.QuestionHtmlReportStep",
+      "output_html": "outputs/question_review.html",
+      "title": "Question Review"
+    }
+  ]
+}

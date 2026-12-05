@@ -1,0 +1,7 @@
+# Vendored runtime-only CSV pipeline framework (no external auth required)
+-e ../vendor/pipeline_framework_library
+httpx>=0.25
+pandas>=2
+pillow>=10
+pyyaml>=6
+pytest>=8

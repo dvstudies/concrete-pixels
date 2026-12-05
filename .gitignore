@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+*.zip
+.DS_Store
+data/
+!urban_pipeline/data/
+urban_pipeline/data/*
+!urban_pipeline/data/*.yaml
+outputs/
+analysis/RQ1 Attribute Audit.csv
+analysis/RQ1 Attribute Audit.md
+analysis/rq_figures/

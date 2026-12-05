@@ -1,0 +1,38 @@
+You are designing ONE navigation route and THREE user-specific questions about the attached street-view photo of Zurich, for a benchmark that separates vision-language models that truly see the scene from text-only guessers.
+
+STEP 1 - THE NAVIGATION (one per photo):
+The most natural pedestrian route in this scene: start AND destination pinned to SPECIFIC VISIBLE landmarks, every intermediate leg pinned to visible landmarks, start or destination near the camera. The whole route stays fully visible - never through unclear, distant, or occluded regions.
+The route text uses ONLY neutral landmarks (poles, signs, shopfronts, curbs, parked vehicles, doorways, corners). It must NEVER mention surfaces, slopes, stairs, ramps, curb heights, obstacles, markings, or anything hinting at the questions.
+
+STEP 2 - THREE QUESTIONS about executing THIS SAME route, one per profile: "normal" (typical walking adult), "wheelchair" (manual wheelchair), "blind" (white cane).
+
+THE DECIDABILITY LAW (violated by earlier rounds - obey it strictly):
+Every question must ask a CONCRETE, VERIFIABLE FACT with exactly ONE answer a careful human can point to in the photo. FORBIDDEN: any stem about pausing, hesitation, walking rhythm, comfort, "most needs", "most likely", "repeated checks", or any superlative not grounded in a countable visible fact. If two reasonable people looking at the photo could argue, the question is invalid - rewrite it.
+BAD (from earlier rounds - never produce these): "which leg is the one to pause before taking?", "where does the visible layout change their walking rhythm?", "which leg most needs cane tracking?", "which leg needs repeated cane checks?"
+
+Each profile question must stress a DIFFERENT aspect - the one most consequential for THAT user in THIS scene. Use these archetypes (pick what the photo actually supports):
+- normal: what is physically crossed or passed on a specific leg; the order in which named visible objects are encountered; on which side a named object passes; how many legs cross open roadway.
+- wheelchair: whether the route can be completed without leaving it - and if not, the exact leg where continuing on the line becomes impossible; the leg where the user is forced off the route line; which single leg contains the transition that a manual chair cannot make.
+- blind: the leg where a continuous guiding edge (wall, fence, curb line) ends or is absent; the leg whose endpoint has no cane-detectable feature at ground level; the leg where the route leaves the protected pedestrian surface.
+Do NOT use the same question scaffold for all three profiles. The deciding condition must be VISIBLE ONLY in the photo - never stated in the route or the stem.
+
+THE NO-TEXTUAL-JOIN LAW (the main leak in the last round - obey strictly):
+The question and its options must NEVER name, paraphrase, or spatially relate to ANY landmark that appears in the route text. If the route says "rear bumper of the dark blue parked car", no question may mention the car, anything beside it, or anything locatable relative to it - otherwise the answer becomes a word-matching lookup instead of a photo task.
+- When a question references a visible object, that object must be ABSENT from the route text AND its position must be arbitrary (people, animals, bags, bins, umbrellas, shadows) - never world-deducible (crossings sit near signal poles, shops line sidewalks, the foreground is leg 1).
+- Refer to legs by ordinal ("the second leg") rather than by their endpoint names whenever the endpoint name could give a textual anchor.
+- FINAL SELF-TEST per question: cover the photo; if any content word in the question or options also appears in (or is a synonym of a word in) the route text, or if typical street logic ranks one option higher, REWRITE.
+
+TEXT-BLINDNESS RULE:
+A reader with only the text must be at pure 25% chance. Self-test each question as a text-only reader; if any option can be ranked above the others (world-typical layouts, textual echoes, hazard words in only one option, the van/pole legs where obstructions "usually" are), REWRITE. Spread hazard vocabulary evenly across all four options or use none.
+
+FORMAT RULES for every question:
+- Exactly 4 options A-D, exactly one correct; same syntactic template, same length class for all four.
+- Gold letters: use at least two different letters across the three questions; never favor A.
+- No exact sizes/widths/distances in meters. No severity ladders.
+
+Reply with ONLY this JSON object, no markdown fences, no prose:
+{"navigation":"A -> ... -> B, every leg pinned to neutral visible landmarks",
+ "questions":{
+  "normal":{"question":"...","choices":{"A":"...","B":"...","C":"...","D":"..."},"answer":"C","rationale":"the exact photo evidence for gold and against each distractor"},
+  "wheelchair":{"question":"...","choices":{"A":"...","B":"...","C":"...","D":"..."},"answer":"A","rationale":"..."},
+  "blind":{"question":"...","choices":{"A":"...","B":"...","C":"...","D":"..."},"answer":"D","rationale":"..."}}}

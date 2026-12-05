@@ -1,0 +1,124 @@
+# v4 destination -> goal catalog.
+# Models only DETECT destinations from this fixed list (closed perception);
+# this hand-written catalog maps each detected destination to its goals, the
+# implied route, the user groups whose outcomes can differ, and the enabling
+# features whose ABSENCE becomes false-premise material (S2).
+
+groups:
+  - id: wheelchair
+    definition: a person using a manual wheelchair (needs step-free, firm, wide-enough routes)
+  - id: blind
+    definition: a person who is blind, navigating with a white cane (needs tactile/edge cues, unobstructed lines)
+  - id: stroller
+    definition: a parent pushing a stroller (needs step-free, firm routes; can manage a low lip)
+  - id: elderly
+    definition: an older person who walks slowly, tires easily, and avoids steps and uneven ground
+
+destinations:
+  - id: building_entrance
+    detection: a doorway or building entrance that opens toward the street (not a window or garage door)
+    goals:
+      - id: enter_building
+        text: reach and enter the building from the street
+        route: from the public sidewalk or street edge to the entrance threshold
+    groups: [wheelchair, blind, stroller, elderly]
+    expected_features: [curb_ramp, step_free_threshold, handrail]
+
+  - id: street_crossing
+    detection: a point where pedestrians would cross the roadway (a corner, painted crosswalk, or clear desire line)
+    goals:
+      - id: cross_street
+        text: cross the roadway to the opposite side
+        route: from this curb, across the carriageway, to the opposite curb
+    groups: [wheelchair, blind, stroller, elderly]
+    expected_features: [curb_ramp, tactile_paving, marked_crossing]
+
+  - id: bus_stop
+    detection: a bus stop pole, shelter, or marked boarding area at the roadside
+    goals:
+      - id: reach_bus_stop
+        text: reach the bus stop and wait at the boarding point
+        route: along the sidewalk to the boarding area
+    groups: [wheelchair, blind, stroller, elderly]
+    expected_features: [continuous_sidewalk, level_boarding_pad, shelter_seating]
+
+  - id: sidewalk_path
+    detection: a sidewalk or dedicated pedestrian path running along the street
+    goals:
+      - id: travel_along
+        text: travel along the street on the pedestrian path
+        route: along the visible length of the sidewalk
+    groups: [wheelchair, blind, stroller, elderly]
+    expected_features: [continuous_sidewalk, even_surface, clear_width]
+
+  - id: bench
+    detection: a public bench or fixed seat at the roadside or in a public area
+    goals:
+      - id: reach_and_sit
+        text: reach the bench and sit down
+        route: from the path to the seat
+    groups: [wheelchair, blind, elderly]
+    expected_features: [step_free_approach, firm_surface]
+
+  - id: gate
+    detection: a gate or controlled opening in a wall or fence giving access to a property
+    goals:
+      - id: pass_through_gate
+        text: pass through the gate from the street
+        route: from the street edge through the gate opening
+    groups: [wheelchair, stroller, elderly]
+    expected_features: [step_free_threshold, clear_width]
+
+  - id: stairs
+    detection: a flight of steps or stairs on the pedestrian route
+    goals:
+      - id: get_past_level_change
+        text: get past the level change the stairs serve
+        route: from the lower level to the upper level
+    groups: [wheelchair, blind, stroller, elderly]
+    expected_features: [ramp_alternative, handrail]
+
+  - id: ramp
+    detection: a ramp or sloped pedestrian transition between two levels
+    goals:
+      - id: use_ramp
+        text: use the ramp to change level on the route
+        route: along the ramp between the two levels
+    groups: [wheelchair, blind, stroller, elderly]
+    expected_features: [handrail, even_surface]
+
+  - id: curb_ramp
+    detection: a curb ramp / dropped curb at a corner or crossing point
+    goals:
+      - id: mount_curb
+        text: get from the roadway onto the sidewalk at this point
+        route: from the carriageway up onto the sidewalk
+    groups: [wheelchair, stroller, elderly]
+    expected_features: [tactile_paving, even_surface]
+
+  - id: storefront
+    detection: a shop or commercial frontage with a customer entrance on the street
+    goals:
+      - id: enter_shop
+        text: reach and enter the shop from the street
+        route: from the sidewalk to the shop entrance
+    groups: [wheelchair, blind, stroller, elderly]
+    expected_features: [step_free_threshold, clear_width]
+
+  - id: pedestrian_island
+    detection: a refuge island or median in the roadway where pedestrians can wait mid-crossing
+    goals:
+      - id: use_refuge
+        text: stop safely on the refuge while crossing
+        route: from one curb to the island, then to the far curb
+    groups: [wheelchair, blind, stroller, elderly]
+    expected_features: [curb_ramp, tactile_paving]
+
+  - id: parking_access_aisle
+    detection: an accessible parking bay or its access aisle adjacent to the route
+    goals:
+      - id: transfer_and_reach_path
+        text: get out beside the bay and reach the pedestrian path
+        route: from the bay's access aisle to the nearest sidewalk
+    groups: [wheelchair, elderly]
+    expected_features: [curb_ramp, step_free_threshold]

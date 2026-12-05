@@ -1,0 +1,385 @@
+aspects:
+  - id: sidewalks
+    category: Physical infrastructure and streetscape
+    domain: Sidewalk infrastructure, amenities, wayfinding and utilities
+    aspect: Sidewalks
+    detectable_elements:
+      - "Is a sidewalk present along the visible street edge?"
+      - "Is the sidewalk continuous within the frame (no major gaps)?"
+      - "Are there obstructions encroaching on the walking path (e.g., poles, parked vehicles)?"
+      - "Is the surface material discernible (concrete/pavers/asphalt)?"
+      - "Are cracks, potholes, or heaved slabs visible?"
+      - "Is there vegetative overgrowth narrowing the path?"
+      - "Is the sidewalk segregated from traffic (curb/green strip/barrier)?"
+      - "Are steps/stairs or abrupt level changes present within the pedestrian path?"
+    features:
+      - name: width_category
+        prompt: "Approximate sidewalk clear width where most visible."
+        type: category
+        bins: ["<1.2m", "1.2–1.8m", "1.8–3.0m", ">3.0m", "UNOBSERVABLE"]
+      - name: material
+        prompt: "Dominant sidewalk surface material."
+        type: category
+        bins: ["concrete", "pavers", "asphalt", "mixed", "UNOBSERVABLE"]
+      - name: obstruction_level
+        prompt: "Overall obstruction to pedestrian flow."
+        type: category
+        bins: ["none", "minor", "moderate", "severe", "UNOBSERVABLE"]
+      - name: condition_score
+        prompt: "Condition considering cracks/patches/levelness."
+        type: category
+        bins: ["good", "fair", "poor", "UNOBSERVABLE"]
+      - name: share_of_street_width
+        prompt: "Combined sidewalks’ share of total street width."
+        type: fraction_band
+        bins: ["0–10%", "10–25%", "25–40%", "40–60%", "60–80%", "80–100%", "UNOBSERVABLE"]
+    rationale: "General condition, aspect and usability of sidewalks and pedestrian areas."
+
+  - id: curbs_gutters
+    category: Physical infrastructure and streetscape
+    domain: Sidewalk infrastructure, amenities, wayfinding and utilities
+    aspect: Curbs and gutters
+    detectable_elements:
+      - "Are curb ramps visible at crossings/corners?"
+      - "Are curb cuts present at driveways or intersections?"
+      - "Are storm drains or inlets visible?"
+      - "Is the curb materially intact (no major breaks/missing sections)?"
+      - "Is debris accumulation visible along the gutter?"
+    features:
+      - name: curb_ramp_presence
+        prompt: "Presence of curb ramps where crossings are visible."
+        type: category
+        bins: ["none", "some", "consistent", "UNOBSERVABLE"]
+      - name: state_of_repair
+        prompt: "Overall state of curb/gutter repair."
+        type: category
+        bins: ["good", "fair", "poor", "UNOBSERVABLE"]
+      - name: storm_drain_density
+        prompt: "Density of storm inlets within the visible block length."
+        type: category
+        bins: ["none visible", "low", "medium", "high", "UNOBSERVABLE"]
+    rationale: "Accessibility and general condition."
+
+  - id: street_pavement
+    category: Physical infrastructure and streetscape
+    domain: Street pavement
+    aspect: Street pavement
+    detectable_elements:
+      - "Is the road surface type identifiable (asphalt/cobblestone/concrete)?"
+      - "Are potholes or cracks visible on the carriageway?"
+      - "Are patch repairs or utility cuts visible?"
+      - "Is tactile pavement visible (near crossings or platforms)?"
+    features:
+      - name: surface_type
+        prompt: "Dominant road surface type."
+        type: category
+        bins: ["asphalt", "concrete", "cobblestone", "mixed", "UNOBSERVABLE"]
+      - name: damage_level
+        prompt: "Overall surface condition (potholes/cracks/patches)."
+        type: category
+        bins: ["good", "fair", "poor", "UNOBSERVABLE"]
+    rationale: "Pavement condition and signs of disrepair."
+
+  - id: street_lighting
+    category: Physical infrastructure and streetscape
+    domain: Street lighting
+    aspect: Street lighting
+    detectable_elements:
+      - "Are lighting poles or fixtures visible?"
+      - "Do fixtures appear pedestrian‑scaled (~3–6m) vs roadway‑scaled (>6m)?"
+      - "Are multiple poles visible allowing a spacing estimate?"
+      - "Are dark spots apparent between poles (night images only)?"
+      - "Is fixture condition visibly good (no broken/tilted fixtures)?"
+    features:
+      - name: fixture_scale
+        prompt: "Dominant scale of visible fixtures."
+        type: category
+        bins: ["pedestrian‑scale", "roadway‑scale", "mixed", "UNOBSERVABLE"]
+      - name: pole_spacing
+        prompt: "Rough pole spacing where estimable."
+        type: category
+        bins: ["close (<20m)", "moderate (20–35m)", "wide (>35m)", "UNOBSERVABLE"]
+      - name: condition
+        prompt: "Overall condition of the lighting assets."
+        type: category
+        bins: ["good", "fair", "poor", "UNOBSERVABLE"]
+    rationale: "Distribution and type/quality of lighting."
+
+  - id: urban_furniture
+    category: Physical infrastructure and streetscape
+    domain: Urban furniture
+    aspect: Urban furniture
+    detectable_elements:
+      - "Are benches visible?"
+      - "Are trash receptacles visible?"
+      - "Are bike racks visible?"
+      - "Are bollards or planters visible?"
+      - "Are transit shelters visible?"
+    features:
+      - name: furniture_types
+        prompt: "List of visible furniture types."
+        type: list
+      - name: density
+        prompt: "Overall density per visible block length."
+        type: category
+        bins: ["low", "moderate", "high", "UNOBSERVABLE"]
+      - name: condition
+        prompt: "General condition of furniture items."
+        type: category
+        bins: ["good", "fair", "poor", "UNOBSERVABLE"]
+    rationale: "Types, density, distribution, size, condition."
+
+  - id: signage
+    category: Physical infrastructure and streetscape
+    domain: Signage
+    aspect: Signage
+    detectable_elements:
+      - "Are traffic/regulatory signs visible?"
+      - "Are street name or informational signs visible?"
+      - "Are commercial/shop signs or billboards visible?"
+      - "Is textual clutter evident (many overlapping/competing signs)?"
+      - "Is sign legibility adequate at captured distance?"
+    features:
+      - name: sign_density
+        prompt: "Overall sign density/clutter."
+        type: category
+        bins: ["low", "moderate", "high", "very high", "UNOBSERVABLE"]
+      - name: languages_present
+        prompt: "Distinct languages visible on signs (list ISO codes if legible, else 'UNOBSERVABLE')."
+        type: list
+      - name: legibility
+        prompt: "Legibility of official/informational signs."
+        type: category
+        bins: ["good", "fair", "poor", "UNOBSERVABLE"]
+    rationale: "Is the environment overloaded with textual/semiotic information?"
+
+  - id: building_facades
+    category: Building characteristics and Land use
+    domain: Function, façade, architecture
+    aspect: Building façades
+    detectable_elements:
+      - "Are facade materials identifiable (brick/stone/panel/glass)?"
+      - "Is visible state of repair (peeling paint/damage) apparent?"
+      - "Are fenestration patterns (windows/doors) visible?"
+      - "Are active frontages (transparent storefronts) visible?"
+    features:
+      - name: material
+        prompt: "Dominant facade material."
+        type: category
+        bins: ["brick/stone", "render", "panel/composite", "glass curtain", "mixed", "UNOBSERVABLE"]
+      - name: condition
+        prompt: "Overall visible facade condition."
+        type: category
+        bins: ["good", "fair", "poor", "UNOBSERVABLE"]
+      - name: active_frontage
+        prompt: "Presence of active/transparent storefronts at ground level."
+        type: category
+        bins: ["none", "some", "predominant", "UNOBSERVABLE"]
+    rationale: "General condition and design of façades."
+
+  - id: land_use_indicators
+    category: Building characteristics and Land use
+    domain: (Indicators of) Land use (type)
+    aspect: (Indicators of) Land use (type)
+    detectable_elements:
+      - "Are storefront signs or displays visible?"
+      - "Are office-like glass curtain walls visible?"
+      - "Are industrial features (large service doors/equipment) visible?"
+      - "Are residential cues (balconies/porches/fenced yards) visible?"
+    features:
+      - name: dominant_land_use
+        prompt: "Dominant land use inferred from visible cues."
+        type: category
+        bins: ["residential", "commercial", "office", "industrial", "mixed", "UNOBSERVABLE"]
+    rationale: "Inference of dominant land uses based on visual cues."
+
+  - id: vacancy_disuse
+    category: Building characteristics and Land use
+    domain: Vacancy and disuse indicators
+    aspect: Vacancy and disuse indicators
+    detectable_elements:
+      - "Are windows/doors boarded or shuttered?"
+      - "Are multiple 'For Lease/Sale/Rent' signs visible?"
+      - "Are empty storefronts clearly visible?"
+      - "Are overgrown lots or broken windows visible?"
+    features:
+      - name: vacancy_presence
+        prompt: "Presence of visible vacancy/disuse."
+        type: category
+        bins: ["none", "isolated", "multiple", "blockwide", "UNOBSERVABLE"]
+    rationale: "Identify visible indicators of vacancy/disuse."
+
+  - id: cycling_infrastructure
+    category: Transportation and Mobility infrastructure
+    domain: Bike infrastructure
+    aspect: Bike infrastructure
+    detectable_elements:
+      - "Is a painted bike lane or bicycle symbol visible?"
+      - "Is a physical separator protecting a bike lane visible?"
+      - "Is a bike box/advanced stop line visible at an intersection?"
+      - "Is a bicycle-specific signal head visible?"
+      - "Is a bicycle parking rack or dock visible?"
+    features:
+      - name: facility_type
+        prompt: "Dominant visible cycling facility."
+        type: category
+        bins: ["none", "painted lane", "protected lane", "shared path", "parking only", "UNOBSERVABLE"]
+      - name: presence_of_parking
+        prompt: "Presence of bicycle parking."
+        type: category
+        bins: ["none", "some", "abundant", "UNOBSERVABLE"]
+    rationale: "Identify and describe visible infrastructure supporting cycling."
+
+  - id: public_transport
+    category: Transportation and Mobility infrastructure
+    domain: Public transit infrastructure
+    aspect: Public transit infrastructure
+    detectable_elements:
+      - "Is a bus/tram stop sign or pole visible?"
+      - "Is a shelter structure at a stop visible?"
+      - "Is seating (bench) at a stop visible?"
+      - "Is an information board or display visible?"
+      - "Is a dedicated bus/tram lane marking visible?"
+    features:
+      - name: stop_quality
+        prompt: "Presence and quality of basic stop amenities."
+        type: category
+        bins: ["none", "sign only", "shelter", "shelter + seating + info", "UNOBSERVABLE"]
+    rationale: "Describe visible public transportation infrastructure."
+
+  - id: traffic_parking
+    category: Transportation and Mobility infrastructure
+    domain: Traffic conditions
+    aspect: Traffic conditions
+    detectable_elements:
+      - "Are moving vehicles visible?"
+      - "Are parked vehicles visible curbside or in lots?"
+      - "Are on-street parking stall markings visible?"
+      - "Are traffic lights/signals visible?"
+    features:
+      - name: vehicle_mix
+        prompt: "Rough visible mix of vehicle types."
+        type: category
+        bins: ["mostly cars", "cars+vans", "mixed incl. buses/trucks", "UNOBSERVABLE"]
+      - name: parking_presence
+        prompt: "Presence/intensity of on-street parking."
+        type: category
+        bins: ["none", "light", "moderate", "heavy", "UNOBSERVABLE"]
+    rationale: "Describe visible traffic and parking."
+
+  - id: ev_chargers
+    category: Transportation and Mobility infrastructure
+    domain: EV charging points
+    aspect: EV charging points
+    detectable_elements:
+      - "Is an EV charging unit or cable visible?"
+      - "Is a curbside EV bay/signage visible?"
+    features:
+      - name: ev_infra_presence
+        prompt: "Presence of EV charging infrastructure."
+        type: category
+        bins: ["none", "some", "multiple", "UNOBSERVABLE"]
+    rationale: "Identify EV charging infrastructure."
+
+  - id: surveillance_cameras
+    category: Social Control
+    domain: Surveillance cameras
+    aspect: Surveillance cameras
+    detectable_elements:
+      - "Are CCTV cameras visible on poles or buildings?"
+      - "Are multiple cameras or mounts visible (density)?"
+      - "Are camera warning signs visible?"
+    features:
+      - name: camera_density
+        prompt: "Visible camera density."
+        type: category
+        bins: ["none", "low", "medium", "high", "UNOBSERVABLE"]
+    rationale: "Count/density and description of visible CCTV cameras."
+
+  - id: public_art
+    category: Cultural markets and Public Art
+    domain: General
+    aspect: Public art, monument and memorials
+    detectable_elements:
+      - "Is a mural, sculpture, statue, or installation visible?"
+      - "Is the art piece condition discernible (good vs deteriorated)?"
+      - "Is any interpretive plaque or sign visible?"
+    features:
+      - name: art_type
+        prompt: "Type of public art."
+        type: category
+        bins: ["mural", "sculpture/statue", "installation", "multiple", "UNOBSERVABLE"]
+      - name: art_condition
+        prompt: "Apparent condition of the public art."
+        type: category
+        bins: ["good", "fair", "poor", "UNOBSERVABLE"]
+    rationale: "Identify and describe public art."
+
+  - id: greenery
+    category: Environmental quality and Green space
+    domain: Visual proxies for Microclimate, cleanliness
+    aspect: Greenery
+    detectable_elements:
+      - "Are street trees, planters, or grass patches visible?"
+      - "Is vegetation on buildings/balconies visible?"
+      - "Is a visible park or vegetated area present?"
+      - "Is vegetation health/maintenance apparent (overgrown vs manicured)?"
+    features:
+      - name: green_density
+        prompt: "Overall visible vegetation density."
+        type: category
+        bins: ["none", "low", "medium", "high", "UNOBSERVABLE"]
+      - name: health_maintenance
+        prompt: "Apparent health/maintenance of vegetation."
+        type: category
+        bins: ["good", "fair", "poor", "UNOBSERVABLE"]
+    rationale: "Green index and apparent health."
+
+  - id: litter_waste
+    category: Environmental quality and Green space
+    domain: Visual proxies for Microclimate, cleanliness
+    aspect: Litter and Waste
+    detectable_elements:
+      - "Is visible trash or dumping present?"
+      - "Are bins visible (overflowing or tidy)?"
+      - "Is graffiti prevalent on walls or street furniture?"
+    features:
+      - name: cleanliness_index
+        prompt: "General cleanliness/disorder."
+        type: category
+        bins: ["clean", "mixed", "dirty", "UNOBSERVABLE"]
+    rationale: "Assessment of general cleanliness."
+
+  - id: temporary_events
+    category: Temporal aspects
+    domain: "Visual cues: general"
+    aspect: Evidence of temporary use/events
+    detectable_elements:
+      - "Are market stalls, event tents, or temporary stages visible?"
+      - "Are temporary construction barriers/scaffolding visible?"
+      - "Are banners/posters indicating events visible?"
+    features:
+      - name: temp_activity_type
+        prompt: "Type of temporary activity visible."
+        type: category
+        bins: ["market", "festival/event", "construction", "mixed", "UNOBSERVABLE"]
+    rationale: "Identify temporary activities/events."
+
+  - id: political_expression
+    category: Human presence and Activity
+    domain: Political expression
+    aspect: Political expression
+    guardrails:
+      sensitive: true
+      notes: "Only describe visible banners/flags/posters or crowds; no ideological inference."
+    detectable_elements:
+      - "Are banners/placards with readable political text visible?"
+      - "Are flags associated with political parties visible?"
+      - "Is a protest/march clearly visible (signs, megaphones, crowd)?"
+    features:
+      - name: expression_type
+        prompt: "Type of political expression visible."
+        type: category
+        bins: ["banners/posters", "flags", "demonstration", "mixed", "UNOBSERVABLE"]
+    rationale: "Describe visible political expressions; do not infer positions or identities."
+
